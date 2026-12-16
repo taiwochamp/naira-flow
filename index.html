@@ -285,8 +285,11 @@
         <div class="card-title"><span>Spend / Withdraw from Bucket</span></div>
         <div class="row" style="margin-bottom:8px;">
           <select id="spendBucket">
-            <option value="rent">Rent &amp; Bills</option>
+            <option value="rent">Rent (Savings)</option>
             <option value="savings">Emergency &amp; Savings</option>
+            <option value="bills">Bills &amp; Utilities</option>
+            <option value="data">Data Subscription</option>
+            <option value="loan">Loan Repayment</option>
             <option value="family">Family &amp; Friends</option>
             <option value="enjoyment">Enjoyment</option>
           </select>
@@ -334,25 +337,48 @@
       </div>
     </section>
 
-    <!-- Recent Activity -->
-    <section class="card">
-      <div class="card-title">
-        <span>Recent Paydays &amp; Splits</span>
-        <button class="small" onclick="clearAll()">Reset</button>
+    <!-- Credits & Debits -->
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span style="color:var(--accent);">Credits (Income)</span>
+        </div>
+        <div class="tx-list" id="creditsList"></div>
       </div>
-      <div class="tx-list" id="txList"></div>
+      <div class="card">
+        <div class="card-title">
+          <span style="color:var(--danger);">Debits (Spending)</span>
+          <button class="small" onclick="askReset()">Reset App</button>
+        </div>
+        <div class="tx-list" id="debitsList"></div>
+      </div>
     </section>
   </main>
+
+  <!-- Custom Reset Confirmation Modal -->
+  <div id="resetModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:100; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="max-width:360px; width:100%; text-align:center;">
+      <div style="font-weight:700; font-size:1.05rem; margin-bottom:8px;">Reset All Data?</div>
+      <p class="muted" style="margin-bottom:16px;">This will clear all bucket balances, transactions, and pending withdrawals. This cannot be undone.</p>
+      <div class="row">
+        <button onclick="closeReset()">Cancel</button>
+        <button style="background:var(--danger); color:#fff; border-color:var(--danger);" onclick="confirmReset()">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
     const DEFAULT_STATE = {
       buckets: [
-        { id: 'rent', name: 'Rent & Bills', pct: 45, balance: 0, color: '#3b82f6' },
-        { id: 'savings', name: 'Emergency & Savings', pct: 25, balance: 0, color: '#10b981' },
-        { id: 'family', name: 'Family & Friends', pct: 15, balance: 0, color: '#a855f7' },
-        { id: 'enjoyment', name: 'Enjoyment', pct: 15, balance: 0, color: '#ec4899' }
+        { id: 'rent', name: 'Rent (Savings)', pct: 25, balance: 0, color: '#3b82f6' },
+        { id: 'savings', name: 'Emergency & Savings', pct: 20, balance: 0, color: '#10b981' },
+        { id: 'bills', name: 'Bills & Utilities', pct: 15, balance: 0, color: '#06b6d4' },
+        { id: 'data', name: 'Data Subscription', pct: 5, balance: 0, color: '#eab308' },
+        { id: 'loan', name: 'Loan Repayment', pct: 15, balance: 0, color: '#f97316' },
+        { id: 'family', name: 'Family & Friends', pct: 10, balance: 0, color: '#a855f7' },
+        { id: 'enjoyment', name: 'Enjoyment', pct: 10, balance: 0, color: '#ec4899' }
       ],
       jobs: [
         { name: 'Job 1 (Main)', day: 25, expected: 255000 },
@@ -745,9 +771,23 @@
       reader.readAsText(file);
     }
 
-    function clearAll() {
-      if (!confirm('Reset all balances and history?')) return;
+    function skipDebit(idx) {
+      state.pendingDebits.splice(idx, 1);
+      save();
+      toast('Skipped');
+    }
+
+    function askReset() {
+      document.getElementById('resetModal').style.display = 'flex';
+    }
+
+    function closeReset() {
+      document.getElementById('resetModal').style.display = 'none';
+    }
+
+    function confirmReset() {
       state = structuredClone(DEFAULT_STATE);
+      closeReset();
       save();
       toast('Reset complete');
     }
