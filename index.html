@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NairaFlow — 3-Job Finance & AI Advisor</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #131a22;
+      --surface-2: #1a232e;
+      --border: #263241;
+      --text: #eef2f6;
+      --muted: #8b9bb0;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --blue: #3b82f6;
+      --purple: #a855f7;
+      --pink: #ec4899;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 80px;
+    }
+    header {
+      background: rgba(19, 26, 34, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .brand-badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .header-actions { display: flex; gap: 8px; }
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #04130d;
+      border-color: var(--accent);
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button.small { padding: 5px 10px; font-size: 0.78rem; }
+    main { max-width: 960px; margin: 0 auto; padding: 18px 16px; display: grid; gap: 18px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    .stat-val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; }
+    .bucket-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bucket-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.9rem; }
+    .pill {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.07);
+      color: var(--muted);
+    }
+    .bar-bg { height: 6px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+    input, textarea, select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+    .row { display: flex; gap: 10px; align-items: center; }
+    .row > * { flex: 1; }
+    .job-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      gap: 10px;
+    }
+    .job-meta { font-size: 0.78rem; color: var(--muted); }
+    .chat-box {
+      max-height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-right: 4px;
+    }
+    .msg {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      max-width: 88%;
+      white-space: pre-wrap;
+    }
+    .msg.ai { background: var(--surface-2); border: 1px solid var(--border); align-self: flex-start; }
+    .msg.user { background: var(--accent-soft); border: 1px solid rgba(16,185,129,0.35); align-self: flex-end; }
+    .tx-list { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      padding: 8px 10px;
+      background: var(--surface-2);
+      border-radius: 8px;
+    }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: #04130d;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      display: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>₦ NairaFlow</span>
+      <span class="brand-badge">3-Job Auto-Splitter</span>
+    </div>
+    <div class="header-actions">
+      <button class="small" onclick="exportData()">Export Backup</button>
+      <button class="small" onclick="document.getElementById('importFile').click()">Import</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+    </div>
+  </header>
+
+  <main>
+    <!-- Summary -->
+    <section class="grid-4" id="summaryGrid">
+      <div class="stat-box">
+        <div class="stat-label">Total Balance</div>
+        <div class="stat-val" id="totalBalance">₦0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Next Payday</div>
+        <div class="stat-val" id="nextPayday" style="font-size:1.05rem;">—</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Logged This Month</div>
+        <div class="stat-val" id="monthIncome">₦0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Split Rule</div>
+        <div class="stat-val" id="splitHealth" style="font-size:1.05rem; color:var(--accent);">100% Allocated</div>
+      </div>
+    </section>
+
+    <!-- Buckets -->
+    <section class="card">
+      <div class="card-title">
+        <span>Your Auto-Split Buckets</span>
+        <button class="small" onclick="toggleEditBuckets()">Edit %</button>
+      </div>
+      <div class="grid-4" id="bucketsGrid"></div>
+      <div id="editBucketsPanel" style="display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+        <p class="muted" style="margin-bottom:8px;">Adjust how every incoming paycheck is automatically split (must total 100%):</p>
+        <div class="grid-4" id="bucketInputs"></div>
+        <div style="margin-top:10px; display:flex; justify-content:flex-end; gap:8px;">
+          <button class="small primary" onclick="saveBucketRules()">Save Rules</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Log Payday & Bank Alert Parser -->
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-title"><span>1-Tap Payday &amp; Bank Alert Parser</span></div>
+        <p class="muted" style="margin-bottom:10px;">Paste a bank credit alert (GTB, OPay, Kuda, Access, etc.) or enter an amount manually:</p>
+        <textarea id="alertInput" rows="3" placeholder="e.g. Acct: 0123*** Credited with NGN 150,000.00 from Job 1..."></textarea>
+        <div class="row" style="margin-top:10px;">
+          <input type="number" id="manualAmount" placeholder="Or type amount (₦)" />
+          <select id="jobSelect">
+            <option value="Job 1">Job 1</option>
+            <option value="Job 2">Job 2</option>
+            <option value="Job 3">Job 3</option>
+            <option value="Side Hustle">Other Income</option>
+          </select>
+        </div>
+        <div style="margin-top:10px; display:flex; gap:8px;">
+          <button class="primary" style="flex:1;" onclick="logIncome()">Auto-Split &amp; Log Income</button>
+        </div>
+      </div>
+
+      <!-- 3 Jobs Schedule -->
+      <div class="card">
+        <div class="card-title"><span>Your 3 Jobs &amp; Paydays</span></div>
+        <div id="jobsList"></div>
+      </div>
+    </section>
+
+    <!-- AI Financial Advisor -->
+    <section class="card">
+      <div class="card-title">
+        <span>AI Financial Advisor</span>
+        <span class="pill">Context-Aware</span>
+      </div>
+      <div class="chat-box" id="chatBox"></div>
+      <div class="row">
+        <input type="text" id="chatInput" placeholder="Explain why you're saving, or ask for advice (e.g. 'I need ₦200k for family in Dec')..." onkeydown="if(event.key==='Enter') sendChat()" />
+        <button class="primary" style="flex:0 0 auto;" onclick="sendChat()">Ask</button>
+      </div>
+    </section>
+
+    <!-- Recent Activity -->
+    <section class="card">
+      <div class="card-title">
+        <span>Recent Paydays &amp; Splits</span>
+        <button class="small" onclick="clearAll()">Reset</button>
+      </div>
+      <div class="tx-list" id="txList"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_STATE = {
+      buckets: [
+        { id: 'rent', name: 'Rent & Bills', pct: 45, balance: 0, color: '#3b82f6' },
+        { id: 'savings', name: 'Emergency & Savings', pct: 25, balance: 0, color: '#10b981' },
+        { id: 'family', name: 'Family & Friends', pct: 15, balance: 0, color: '#a855f7' },
+        { id: 'enjoyment', name: 'Enjoyment', pct: 15, balance: 0, color: '#ec4899' }
+      ],
+      jobs: [
+        { name: 'Job 1 (Main)', day: 25, expected: 200000 },
+        { name: 'Job 2 (Mid-Month)', day: 15, expected: 120000 },
+        { name: 'Job 3 (Freelance)', day: 5, expected: 80000 }
+      ],
+      transactions: [],
+      notes: [],
+      chat: [
+        { role: 'ai', text: "Hi! I'm your NairaFlow Advisor. Tell me what you're saving for (like rent, family, or an upcoming event) or log a paycheck above—I'll help you plan around your 3 paydays." }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem('nairaflow_v1') || 'null') || structuredClone(DEFAULT_STATE);
+
+    function save() {
+      localStorage.setItem('nairaflow_v1', JSON.stringify(state));
+      render();
+    }
+
+    function fmt(n) {
+      return '₦' + Math.round(n).toLocaleString('en-NG');
+    }
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 2600);
+    }
+
+    function render() {
+      const total = state.buckets.reduce((s, b) => s + b.balance, 0);
+      document.getElementById('totalBalance').textContent = fmt(total);
+
+      const now = new Date();
+      const monthTx = state.transactions.filter(t => {
+        const d = new Date(t.date);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      });
+      document.getElementById('monthIncome').textContent = fmt(monthTx.reduce((s, t) => s + t.amount, 0));
+
+      // Next payday
+      const today = now.getDate();
+      const sortedJobs = [...state.jobs].sort((a, b) => {
+        const da = a.day >= today ? a.day - today : 30 + a.day - today;
+        const db = b.day >= today ? b.day - today : 30 + b.day - today;
+        return da - db;
+      });
+      const nj = sortedJobs[0];
+      const daysLeft = nj.day >= today ? nj.day - today : 30 + nj.day - today;
+      document.getElementById('nextPayday').textContent = `${nj.name} (${daysLeft === 0 ? 'Today!' : 'in ' + daysLeft + 'd'})`;
+
+      // Buckets
+      const bg = document.getElementById('bucketsGrid');
+      bg.innerHTML = state.buckets.map(b => {
+        const share = total > 0 ? Math.round((b.balance / total) * 100) : 0;
+        return `
+          <div class="bucket-card">
+            <div class="bucket-top">
+              <span>${b.name}</span>
+              <span class="pill">${b.pct}%</span>
+            </div>
+            <div style="font-size:1.25rem; font-weight:800;">${fmt(b.balance)}</div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, share)}%; background:${b.color};"></div></div>
+          </div>
+        `;
+      }).join('');
+
+      // Jobs
+      document.getElementById('jobsList').innerHTML = state.jobs.map((j, idx) => `
+        <div class="job-item">
+          <div>
+            <div style="font-weight:700; font-size:0.9rem;">${j.name}</div>
+            <div class="job-meta">Pays around day ${j.day} • Est. ${fmt(j.expected)}</div>
+          </div>
+          <button class="small primary" onclick="quickLogJob(${idx})">+ Log</button>
+        </div>
+      `).join('');
+
+      // Chat
+      const cb = document.getElementById('chatBox');
+      cb.innerHTML = state.chat.map(m => `<div class="msg ${m.role}">${m.text}</div>`).join('');
+      cb.scrollTop = cb.scrollHeight;
+
+      // Transactions
+      const tl = document.getElementById('txList');
+      tl.innerHTML = state.transactions.length
+        ? state.transactions.slice(0, 15).map(t => `
+            <div class="tx-item">
+              <span><strong>${t.source}</strong> <span class="muted">(${new Date(t.date).toLocaleDateString()})</span></span>
+              <span style="color:var(--accent); font-weight:700;">+${fmt(t.amount)}</span>
+            </div>
+          `).join('')
+        : '<div class="muted">No paydays logged yet. Paste a bank alert or tap + Log on a job.</div>';
+    }
+
+    function parseAlertAmount(text) {
+      const m = text.match(/(?:NGN|₦|N)\s*([\d,]+(?:\.\d{1,2})?)/i) || text.match(/([\d,]{4,}(?:\.\d{1,2})?)/);
+      if (!m) return 0;
+      return parseFloat(m[1].replace(/,/g, '')) || 0;
+    }
+
+    function logIncome(overrideAmt, overrideSource) {
+      const alertText = document.getElementById('alertInput').value.trim();
+      const manualAmt = parseFloat(document.getElementById('manualAmount').value) || 0;
+      const amount = overrideAmt || manualAmt || parseAlertAmount(alertText);
+      const source = overrideSource || document.getElementById('jobSelect').value;
+
+      if (!amount || amount <= 0) {
+        toast('Enter an amount or paste a bank alert first');
+        return;
+      }
+
+      state.buckets.forEach(b => {
+        b.balance += (amount * b.pct) / 100;
+      });
+      state.transactions.unshift({ source, amount, date: new Date().toISOString() });
+      document.getElementById('alertInput').value = '';
+      document.getElementById('manualAmount').value = '';
+      save();
+      toast(`Logged ${fmt(amount)} & auto-split!`);
+    }
+
+    function quickLogJob(idx) {
+      const j = state.jobs[idx];
+      logIncome(j.expected, j.name);
+    }
+
+    function toggleEditBuckets() {
+      const p = document.getElementById('editBucketsPanel');
+      const showing = p.style.display === 'block';
+      p.style.display = showing ? 'none' : 'block';
+      if (!showing) {
+        document.getElementById('bucketInputs').innerHTML = state.buckets.map((b, i) => `
+          <div>
+            <div class="stat-label" style="margin-bottom:4px;">${b.name} (%)</div>
+            <input type="number" id="bpct_${i}" value="${b.pct}" min="0" max="100" />
+          </div>
+        `).join('');
+      }
+    }
+
+    function saveBucketRules() {
+      const vals = state.buckets.map((_, i) => parseFloat(document.getElementById(`bpct_${i}`).value) || 0);
+      const sum = vals.reduce((a, b) => a + b, 0);
+      if (Math.round(sum) !== 100) {
+        toast(`Percentages must total 100% (currently ${sum}%)`);
+        return;
+      }
+      state.buckets.forEach((b, i) => b.pct = vals[i]);
+      document.getElementById('editBucketsPanel').style.display = 'none';
+      save();
+      toast('Split rules updated!');
+    }
+
+    function sendChat() {
+      const inp = document.getElementById('chatInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      state.chat.push({ role: 'user', text });
+      state.notes.push(text);
+
+      // Context-aware advisor response
+      const total = state.buckets.reduce((s, b) => s + b.balance, 0);
+      const rent = state.buckets.find(b => b.id === 'rent')?.balance || 0;
+      const sav = state.buckets.find(b => b.id === 'savings')?.balance || 0;
+      const fam = state.buckets.find(b => b.id === 'family')?.balance || 0;
+      const enj = state.buckets.find(b => b.id === 'enjoyment')?.balance || 0;
+
+      const lower = text.toLowerCase();
+      let reply = '';
+
+      if (lower.includes('family') || lower.includes('friend')) {
+        reply = `Got it—I've noted your family/friends goal. Right now your Family & Friends bucket has ${fmt(fam)}. Since your 3 jobs pay at different times, try capping unplanned requests to what's already in that bucket so your Rent (${fmt(rent)}) stays untouched.`;
+      } else if (lower.includes('save') || lower.includes('saving') || lower.includes('goal')) {
+        reply = `Makes total sense. You currently have ${fmt(sav)} in Emergency & Savings out of ${fmt(total)} total. Because you have 3 separate paydays, treating your mid-month & freelance paydays as "savings boosters" (even +5%) will grow that faster without squeezing your main bills.`;
+      } else if (lower.includes('enjoy') || lower.includes('spend') || lower.includes('flex')) {
+        reply = `You have ${fmt(enj)} in your Enjoyment bucket right now—guilt-free money! As long as you spend within that bucket, your Rent & Bills (${fmt(rent)}) and Savings (${fmt(sav)}) are 100% protected.`;
+      } else {
+        reply = `Noted! Based on your current balances (${fmt(total)} total: Rent ${fmt(rent)}, Savings ${fmt(sav)}, Family ${fmt(fam)}, Enjoyment ${fmt(enj)}), you're in a solid position to keep your buckets separate. Log your next payday above and I'll auto-split it for you.`;
+      }
+
+      state.chat.push({ role: 'ai', text: reply });
+      save();
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `nairaflow-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = JSON.parse(reader.result);
+          save();
+          toast('Backup restored!');
+        } catch {
+          toast('Invalid backup file');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function clearAll() {
+      if (!confirm('Reset all balances and history?')) return;
+      state = structuredClone(DEFAULT_STATE);
+      save();
+      toast('Reset complete');
+    }
+
+    render();
+  </script>
+</body>
+</html>
