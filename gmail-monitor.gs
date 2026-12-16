@@ -3,6 +3,7 @@
 // 2. Deploy -> Manage deployments -> Edit -> New version -> Deploy.
 
 const LABEL_NAME = 'NairaFlow_Logged';
+const NTFY_TOPIC = 'nairaflow-taiwo-9921';
 
 function setup() {
   if (!GmailApp.getUserLabelByName(LABEL_NAME)) {
