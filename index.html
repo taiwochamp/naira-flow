@@ -336,6 +336,7 @@
     </div>
     <div class="header-actions">
       <button class="small warn" onclick="openGuide()">💡 How It Works</button>
+      <button class="small" onclick="openCloudModal()">☁️ Cloud Sync</button>
       <button class="small" id="notifyBtn" onclick="enableNotifications()">🔔 Notify</button>
       <button class="small" onclick="exportData()">Backup</button>
       <button class="small" onclick="document.getElementById('importFile').click()">Restore</button>
@@ -653,6 +654,35 @@
         <button onclick="closeReset()">Cancel</button>
         <button style="background:var(--danger); color:#fff; border-color:var(--danger);" onclick="confirmReset()">Yes, Reset</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Past Chats Archive Modal -->
+  <div id="pastChatsModal" onclick="if(event.target===this) closePastChats()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:110; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="max-width:480px; width:100%; max-height:85vh; overflow-y:auto;">
+      <div class="card-title">
+        <span>📜 Past Conversations</span>
+        <button class="small" onclick="closePastChats()">Close</button>
+      </div>
+      <div id="pastChatsBody"></div>
+    </div>
+  </div>
+
+  <!-- Private Cloud Sync Modal (Secret GitHub Gist) -->
+  <div id="cloudModal" onclick="if(event.target===this) closeCloudModal()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:110; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="max-width:440px; width:100%;">
+      <div class="card-title">
+        <span>☁️ Private Cloud Save (Secret Gist)</span>
+        <button class="small" onclick="closeCloudModal()">Close</button>
+      </div>
+      <p class="muted" style="margin-bottom:10px;">Saves your balances, transactions, and chats to a <strong>private Secret GitHub Gist</strong> (never on the public repo).</p>
+      <div class="stat-label" style="margin-bottom:4px;">GitHub Token (with <code>gist</code> scope)</div>
+      <input type="password" id="ghTokenInp" placeholder="ghp_..." style="margin-bottom:10px;" />
+      <div class="row">
+        <button class="primary" onclick="cloudSave()">☁️ Save to Cloud</button>
+        <button onclick="cloudLoad()">⬇️ Load from Cloud</button>
+      </div>
+      <div class="muted" id="cloudStatus" style="margin-top:8px;"></div>
     </div>
   </div>
 
@@ -1664,9 +1694,108 @@
 
     function clearChat() {
       haptic(10);
-      state.chat = [{ role: 'ai', text: 'Chat cleared. Ask me anything about your NairaFlow finances!' }];
+      if (state.chat && state.chat.length > 1) {
+        state.pastChats = state.pastChats || [];
+        state.pastChats.unshift({ date: new Date().toISOString(), messages: [...state.chat] });
+        state.pastChats = state.pastChats.slice(0, 20);
+      }
+      state.chat = [{ role: 'ai', text: 'Chat archived & cleared. Ask me anything about your NairaFlow finances!' }];
       save();
-      toast('Chat cleared');
+      toast('Chat archived to Past Chats');
+    }
+
+    function openPastChats() {
+      haptic(10);
+      const list = state.pastChats || [];
+      document.getElementById('pastChatsBody').innerHTML = list.length
+        ? list.map((c, i) => `
+            <div class="tip-row">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <strong>${new Date(c.date).toLocaleString()}</strong>
+                <button class="small" onclick="restorePastChat(${i})">Restore</button>
+              </div>
+              <div class="muted">${(c.messages.find(m => m.role === 'user')?.text || 'Conversation').slice(0, 80)}...</div>
+            </div>
+          `).join('')
+        : '<div class="muted">No archived chats yet. When you tap Clear, your conversation is saved here.</div>';
+      document.getElementById('pastChatsModal').style.display = 'flex';
+    }
+
+    function closePastChats() { document.getElementById('pastChatsModal').style.display = 'none'; }
+
+    function restorePastChat(idx) {
+      const c = (state.pastChats || [])[idx];
+      if (!c) return;
+      state.chat = [...c.messages];
+      closePastChats();
+      save();
+      toast('Past conversation restored!');
+    }
+
+    function openCloudModal() {
+      haptic(10);
+      if (state.ghToken) document.getElementById('ghTokenInp').value = state.ghToken;
+      document.getElementById('cloudStatus').textContent = state.gistId ? `Linked Gist ID: ${state.gistId}` : '';
+      document.getElementById('cloudModal').style.display = 'flex';
+    }
+
+    function closeCloudModal() { document.getElementById('cloudModal').style.display = 'none'; }
+
+    async function cloudSave() {
+      const token = document.getElementById('ghTokenInp').value.trim() || state.ghToken;
+      if (!token) { toast('Paste a GitHub token with gist scope first'); return; }
+      state.ghToken = token;
+      const st = document.getElementById('cloudStatus');
+      st.textContent = 'Saving to Secret Gist...';
+      try {
+        const url = state.gistId ? `https://api.github.com/gists/${state.gistId}` : 'https://api.github.com/gists';
+        const method = state.gistId ? 'PATCH' : 'POST';
+        const res = await fetch(url, {
+          method,
+          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            description: 'NairaFlow Private Backup',
+            public: false,
+            files: { 'nairaflow-backup.json': { content: JSON.stringify(state, null, 2) } }
+          })
+        });
+        const data = await res.json();
+        if (data.id) {
+          state.gistId = data.id;
+          save();
+          st.textContent = `✅ Saved to Cloud! (${new Date().toLocaleTimeString()})`;
+          toast('☁️ Saved to Secret GitHub Gist!');
+        } else {
+          st.textContent = `⚠️ ${data.message || 'Save failed'}`;
+        }
+      } catch {
+        st.textContent = '⚠️ Network error saving to GitHub';
+      }
+    }
+
+    async function cloudLoad() {
+      const token = document.getElementById('ghTokenInp').value.trim() || state.ghToken;
+      if (!token || !state.gistId) { toast('Save to Cloud at least once first (or enter token)'); return; }
+      const st = document.getElementById('cloudStatus');
+      st.textContent = 'Loading from Secret Gist...';
+      try {
+        const res = await fetch(`https://api.github.com/gists/${state.gistId}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const raw = data?.files?.['nairaflow-backup.json']?.content;
+        if (raw) {
+          localStorage.setItem('nairaflow_v1', raw);
+          state = loadAndMigrateState();
+          save();
+          st.textContent = '✅ Restored from Cloud!';
+          toast('⬇️ Restored from Cloud!');
+        } else {
+          st.textContent = '⚠️ Backup file not found in Gist';
+        }
+      } catch {
+        st.textContent = '⚠️ Network error loading from GitHub';
+      }
     }
 
     // Math-Driven Smart Financial Advisor (+ Gemini AI when key is set)
@@ -1696,7 +1825,14 @@
             loanGoal: state.loanGoal,
             jobs: state.jobs
           };
-          const sys = `You are NairaFlow AI, a sharp, friendly Nigerian personal finance advisor. User's live data: ${JSON.stringify(summary)}. Keep answers concise, practical, plain text (no markdown asterisks), and in Naira (₦). If the user asks you to log a spend or income, include ONE JSON block at the end on its own line: {"action":"spend","bucket":"bills|rent|savings|loan|data|family|enjoyment","amount":1000,"note":"reason"} or {"action":"income","amount":10000,"source":"Job 1","mode":"split|bills"}.`;
+          const sys = `You are NairaFlow AI, a sharp, friendly Nigerian personal finance advisor. User's live data: ${JSON.stringify(summary)}. Keep answers concise, practical, plain text (no markdown asterisks), and in Naira (₦). If the user asks you to change or log anything in the app, include ONE JSON block at the end on its own line:
+- Spend: {"action":"spend","bucket":"bills|rent|savings|loan|data|family|enjoyment","amount":1000,"note":"reason"}
+- Income: {"action":"income","amount":10000,"source":"Job 1","mode":"split|bills"}
+- Set current balance: {"action":"set_balance","amount":44201}
+- Set rent goal: {"action":"set_rent","target":600000,"monthsLeft":4}
+- Set loan remaining: {"action":"set_loan","remaining":100000}
+- Toggle survival mode: {"action":"survival","enabled":true}
+- Set survival days: {"action":"set_days","days":14}`;
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1725,6 +1861,22 @@
                   const allocations = applyIncomeToBuckets(act.amount, act.mode || 'split');
                   state.transactions.unshift({ id: 'tx_' + Date.now(), source: act.source || 'Gemini Logged', amount: act.amount, allocations, date: new Date().toISOString() });
                   toast(`✨ Gemini logged +${fmt(act.amount)}`);
+                } else if (act.action === 'set_balance' && act.amount >= 0) {
+                  state.buckets.forEach(b => b.balance = (b.id === 'bills') ? act.amount : 0);
+                  state.survivalMode = true;
+                  toast(`✨ Gemini set balance to ${fmt(act.amount)}`);
+                } else if (act.action === 'set_rent') {
+                  state.rentGoal = { target: act.target || state.rentGoal.target, monthsLeft: act.monthsLeft || state.rentGoal.monthsLeft };
+                  toast('✨ Gemini updated Rent goal');
+                } else if (act.action === 'set_loan' && act.remaining >= 0) {
+                  state.loanGoal.remaining = act.remaining;
+                  toast('✨ Gemini updated Loan remaining');
+                } else if (act.action === 'survival') {
+                  state.survivalMode = !!act.enabled;
+                  toast(`✨ Survival Mode ${state.survivalMode ? 'ON' : 'OFF'}`);
+                } else if (act.action === 'set_days' && act.days > 0) {
+                  state.survivalDays = act.days;
+                  toast(`✨ Survival stretch set to ${act.days} days`);
                 }
               } catch {}
               aiText = aiText.replace(jsonMatch[0], '').trim();
