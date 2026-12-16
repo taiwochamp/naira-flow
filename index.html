@@ -573,8 +573,10 @@
       </div>
       <div class="chat-box" id="chatBox"></div>
       <div class="row">
-        <input type="text" id="chatInput" placeholder="Ask anything or say 'Log ₦2500 for Uber from Bills'..." onkeydown="if(event.key==='Enter') sendChat()" />
-        <button class="small" id="micBtn" style="flex:0 0 auto; padding:9px 12px;" onclick="startVoice()" title="Speak to Advisor">🎙️</button>
+        <input type="text" id="chatInput" placeholder="Ask anything or attach a receipt/alert image..." onkeydown="if(event.key==='Enter') sendChat()" />
+        <button class="small" style="flex:0 0 auto; padding:9px 11px;" onclick="document.getElementById('chatImgInput').click()" title="Send Image to Gemini">📷</button>
+        <input type="file" id="chatImgInput" accept="image/*" style="display:none" onchange="sendChatImage(event)" />
+        <button class="small" id="micBtn" style="flex:0 0 auto; padding:9px 11px;" onclick="startVoice()" title="Speak to Advisor">🎙️</button>
         <button class="primary" style="flex:0 0 auto;" onclick="sendChat()">Ask</button>
       </div>
     </section>
@@ -1796,6 +1798,81 @@
       } catch {
         st.textContent = '⚠️ Network error loading from GitHub';
       }
+    }
+
+    async function sendChatImage(e) {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      if (!state.geminiKey) { toast('Add your Gemini Key first to analyze images'); return; }
+
+      const inp = document.getElementById('chatInput');
+      const userPrompt = inp.value.trim() || 'Analyze this image (receipt, bank alert, or bill). Tell me what you see and log any spend/income if appropriate.';
+      inp.value = '';
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = reader.result;
+        const base64 = dataUrl.split(',')[1];
+        const mimeType = file.type || 'image/jpeg';
+
+        state.chat.push({ role: 'user', text: `📷 [Image] ${userPrompt}` });
+        const loadingIdx = state.chat.push({ role: 'ai', text: '⏳ Analyzing image...' }) - 1;
+        save();
+
+        try {
+          const summary = {
+            survivalMode: state.survivalMode,
+            buckets: state.buckets.map(b => ({ id: b.id, name: b.name, balance: Math.round(b.balance) })),
+            rentGoal: state.rentGoal,
+            loanGoal: state.loanGoal
+          };
+          const sys = `You are NairaFlow AI. User's live data: ${JSON.stringify(summary)}. Keep answers concise, plain text (no markdown asterisks), in Naira (₦). If this image is a spend/receipt or income/credit alert, include ONE JSON block at the end on its own line: {"action":"spend","bucket":"bills|rent|savings|loan|data|family|enjoyment","amount":1000,"note":"reason"} or {"action":"income","amount":10000,"source":"Job 1","mode":"split|bills"}.`;
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                role: 'user',
+                parts: [
+                  { text: sys + '\n\nUser: ' + userPrompt },
+                  { inline_data: { mime_type: mimeType, data: base64 } }
+                ]
+              }]
+            })
+          });
+          const data = await res.json();
+          if (data?.error) {
+            state.chat[loadingIdx] = { role: 'ai', text: `⚠️ Gemini API error: ${data.error.message || 'Check your API key'}` };
+            save();
+            return;
+          }
+          let aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Could not analyze image.';
+          const jsonMatch = aiText.match(/\{[\s\S]*"action"[\s\S]*\}/);
+          if (jsonMatch) {
+            try {
+              const act = JSON.parse(jsonMatch[0]);
+              if (act.action === 'spend' && act.amount > 0) {
+                const b = state.buckets.find(x => x.id === act.bucket) || state.buckets.find(x => x.id === 'bills');
+                const deductedMap = deductWithSpillover(b.id, act.amount);
+                state.transactions.unshift({ id: 'tx_' + Date.now(), source: `${b.name}: ${act.note || 'Image Logged'}`, bucketId: b.id, deductedMap, amount: -act.amount, date: new Date().toISOString() });
+                toast(`✨ Gemini logged −${fmt(act.amount)}`);
+              } else if (act.action === 'income' && act.amount > 0) {
+                const allocations = applyIncomeToBuckets(act.amount, act.mode || 'split');
+                state.transactions.unshift({ id: 'tx_' + Date.now(), source: act.source || 'Image Logged', amount: act.amount, allocations, date: new Date().toISOString() });
+                toast(`✨ Gemini logged +${fmt(act.amount)}`);
+              }
+            } catch {}
+            aiText = aiText.replace(jsonMatch[0], '').trim();
+          }
+          state.chat[loadingIdx] = { role: 'ai', text: aiText.replace(/\*/g, '').trim() };
+          save();
+        } catch {
+          state.chat[loadingIdx] = { role: 'ai', text: '⚠️ Could not send image to Gemini.' };
+          save();
+        }
+      };
+      reader.readAsDataURL(file);
     }
 
     // Math-Driven Smart Financial Advisor (+ Gemini AI when key is set)
