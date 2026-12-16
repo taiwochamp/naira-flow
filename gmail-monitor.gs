@@ -36,21 +36,17 @@ function scanBankAlerts() {
       return;
     }
 
-    const body = (msg.getSubject() + ' ' + msg.getPlainBody()).slice(0, 1500);
-    // Ignore marketing/newsletter emails
-    if (/unsubscribe|newsletter|promo|discount/i.test(body)) {
-      t.addLabel(label);
-      return;
-    }
+    const plain = msg.getPlainBody() || msg.getBody().replace(/<[^>]+>/g, ' ');
+    const body = (msg.getSubject() + ' ' + plain).replace(/\s+/g, ' ').slice(0, 2000);
 
     // Must match real bank alert structure + Naira amount
-    const isBankAlert = /(acct|account|avail\.?\s*bal|available\s*balance|tran\s*amt|credit\s*alert|debit\s*alert|transaction\s*alert|you\s+received|you\s+sent)/i.test(body);
+    const isBankAlert = /(acct|account|avail\.?\s*bal|available\s*balance|tran\s*amt|credit\s*alert|debit\s*alert|transaction\s*alert|transaction\s*no|transfer\s*details|your\s+transfer\s+of|you\s+received|you\s+sent)/i.test(body);
     const match = body.match(/(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)/i);
 
     if (isBankAlert && match) {
       const amount = parseFloat(match[1].replace(/,/g, '')) || 0;
       if (amount > 0) {
-        const isDebit = /\b(debit|dr|withdrawal|withdraw|sent|transfer to)\b/i.test(body);
+        const isDebit = /\b(debit|debited|dr|withdrawal|withdraw|sent|transfer to|your transfer of|paid|outflow|purchase)\b/i.test(body);
         existing.unshift({
           id: msg.getId(),
           type: isDebit ? 'debit' : 'credit',
