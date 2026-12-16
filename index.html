@@ -304,6 +304,18 @@
       </div>
     </section>
 
+    <!-- Gmail Auto-Sync & Pending Withdrawals -->
+    <section class="card">
+      <div class="card-title">
+        <span>Gmail Bank Alert Sync</span>
+        <button class="small primary" onclick="syncGmail()">Sync Gmail Now</button>
+      </div>
+      <div class="row" style="margin-bottom:8px;">
+        <input type="text" id="gmailUrlInput" placeholder="Paste your Google Apps Script Web App URL here..." onchange="saveGmailUrl()" />
+      </div>
+      <div id="pendingDebitsBox"></div>
+    </section>
+
     <!-- AI Financial Advisor -->
     <section class="card">
       <div class="card-title">
@@ -345,6 +357,9 @@
       transactions: [],
       notes: [],
       goal: { name: 'Emergency Fund', target: 500000 },
+      gmailUrl: '',
+      syncedIds: [],
+      pendingDebits: [],
       chat: [
         { role: 'ai', text: "Hi! I'm your NairaFlow Advisor. Tell me what you're saving for (like rent, family, or an upcoming event) or log a paycheck above—I'll help you plan around your 3 paydays." }
       ]
@@ -433,6 +448,32 @@
         </div>
         <div class="bar-bg"><div class="bar-fill" style="width:${gPct}%; background:var(--accent);"></div></div>
       `;
+
+      // Gmail URL & Pending Debits
+      const gInp = document.getElementById('gmailUrlInput');
+      if (gInp && state.gmailUrl) gInp.value = state.gmailUrl;
+      const pdb = document.getElementById('pendingDebitsBox');
+      if (pdb) {
+        const pds = state.pendingDebits || [];
+        pdb.innerHTML = pds.length
+          ? `<p class="muted" style="margin:8px 0 6px;">New withdrawals found—what were these for?</p>` + pds.map((d, i) => `
+              <div class="job-item" style="flex-wrap:wrap;">
+                <div style="flex:1 1 180px;">
+                  <div style="font-weight:700; color:var(--danger);">-${fmt(d.amount)}</div>
+                  <div class="job-meta">${d.snippet} • ${new Date(d.date).toLocaleDateString()}</div>
+                </div>
+                <select id="pdb_b_${i}" style="max-width:150px;">
+                  <option value="rent">Rent &amp; Bills</option>
+                  <option value="savings">Emergency &amp; Savings</option>
+                  <option value="family">Family &amp; Friends</option>
+                  <option value="enjoyment">Enjoyment</option>
+                </select>
+                <input type="text" id="pdb_n_${i}" placeholder="What was this for?" style="max-width:170px;" />
+                <button class="small primary" onclick="confirmDebit(${i})">Save</button>
+              </div>
+            `).join('')
+          : '<div class="muted">No pending withdrawals to label.</div>';
+      }
 
       // Transactions
       const tl = document.getElementById('txList');
@@ -606,6 +647,56 @@
       state.goal = { name, target };
       save();
       toast('Savings goal updated!');
+    }
+
+    function saveGmailUrl() {
+      state.gmailUrl = document.getElementById('gmailUrlInput').value.trim();
+      save();
+      toast('Gmail Sync URL saved!');
+    }
+
+    async function syncGmail() {
+      const url = (document.getElementById('gmailUrlInput').value || state.gmailUrl || '').trim();
+      if (!url) { toast('Paste your Google Apps Script URL first'); return; }
+      state.gmailUrl = url;
+      toast('Syncing Gmail alerts...');
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const alerts = data.alerts || [];
+        state.syncedIds = state.syncedIds || [];
+        state.pendingDebits = state.pendingDebits || [];
+        let credits = 0, debits = 0;
+        alerts.forEach(a => {
+          if (state.syncedIds.includes(a.id)) return;
+          state.syncedIds.push(a.id);
+          if (a.type === 'credit') {
+            state.buckets.forEach(b => b.balance += (a.amount * b.pct) / 100);
+            state.transactions.unshift({ source: `Gmail Credit: ${a.snippet}`, amount: a.amount, date: a.date });
+            credits++;
+          } else {
+            state.pendingDebits.push(a);
+            debits++;
+          }
+        });
+        save();
+        toast(`Synced: ${credits} credit(s), ${debits} withdrawal(s)`);
+      } catch {
+        toast('Could not reach Gmail Sync URL');
+      }
+    }
+
+    function confirmDebit(idx) {
+      const d = state.pendingDebits[idx];
+      if (!d) return;
+      const bucketId = document.getElementById(`pdb_b_${idx}`).value;
+      const note = document.getElementById(`pdb_n_${idx}`).value.trim() || d.snippet || 'Withdrawal';
+      const b = state.buckets.find(x => x.id === bucketId);
+      if (b) b.balance = Math.max(0, b.balance - d.amount);
+      state.transactions.unshift({ source: `${b ? b.name : 'Spend'}: ${note}`, amount: -d.amount, date: d.date });
+      state.pendingDebits.splice(idx, 1);
+      save();
+      toast(`Logged -${fmt(d.amount)} (${note})`);
     }
 
     function exportData() {
