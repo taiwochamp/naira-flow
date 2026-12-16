@@ -551,7 +551,17 @@
     <section class="card">
       <div class="card-title">
         <span>🧠 Smart NairaFlow Advisor <span class="tip-btn" onclick="showTip('advisor')">?</span></span>
-        <span class="pill">Live Math on Your Balances</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="small" onclick="togglePanel('geminiKeyPanel')">⚙️ Gemini Key</button>
+          <span class="pill" id="aiModePill">Live Math</span>
+        </div>
+      </div>
+      <div id="geminiKeyPanel" style="display:none; margin-bottom:10px;">
+        <div class="row">
+          <input type="password" id="geminiKeyInput" placeholder="Paste your Gemini API key (AIza...)..." onchange="saveGeminiKey()" />
+          <button class="small primary" style="flex:0 0 auto;" onclick="saveGeminiKey()">Save Key</button>
+        </div>
+        <p class="muted" style="margin-top:4px;">Saved only on your phone. Lets you ask any question or tell Gemini to log spends/income.</p>
       </div>
       <div class="chips">
         <span class="chip" onclick="quickAsk('How do I stretch my current cash until payday?')">📅 Stretch my cash</span>
@@ -561,7 +571,8 @@
       </div>
       <div class="chat-box" id="chatBox"></div>
       <div class="row">
-        <input type="text" id="chatInput" placeholder="Ask e.g. 'Can I afford ₦10,000 for outing?' or explain why you spent/saved..." onkeydown="if(event.key==='Enter') sendChat()" />
+        <input type="text" id="chatInput" placeholder="Ask anything or say 'Log ₦2500 for Uber from Bills'..." onkeydown="if(event.key==='Enter') sendChat()" />
+        <button class="small" id="micBtn" style="flex:0 0 auto; padding:9px 12px;" onclick="startVoice()" title="Speak to Advisor">🎙️</button>
         <button class="primary" style="flex:0 0 auto;" onclick="sendChat()">Ask</button>
       </div>
     </section>
@@ -1206,7 +1217,11 @@
           }).join('')
         : (!pcs.length ? '<div class="muted">No unlabelled bank alerts waiting. Tap "Sync Gmail Now" anytime to check ALAT, Access &amp; OPay.</div>' : '');
 
-      // Chat
+      // Chat & Gemini indicator
+      const gKeyInp = document.getElementById('geminiKeyInput');
+      if (gKeyInp && state.geminiKey && document.activeElement !== gKeyInp) gKeyInp.value = state.geminiKey;
+      const aiPill = document.getElementById('aiModePill');
+      if (aiPill) aiPill.textContent = state.geminiKey ? '✨ Gemini Connected' : 'Live Math';
       const cb = document.getElementById('chatBox');
       cb.innerHTML = state.chat.map(m => `<div class="msg ${m.role}">${m.text}</div>`).join('');
       cb.scrollTop = cb.scrollHeight;
@@ -1619,19 +1634,92 @@
       toast('Ignored self-transfer withdrawal');
     }
 
-    // Math-Driven Smart Financial Advisor
+    function saveGeminiKey() {
+      const k = document.getElementById('geminiKeyInput').value.trim();
+      state.geminiKey = k;
+      document.getElementById('geminiKeyPanel').style.display = 'none';
+      save();
+      toast(k ? '✨ Gemini AI connected!' : 'Gemini key cleared');
+    }
+
+    function startVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { toast('Voice input not supported on this browser'); return; }
+      haptic(15);
+      const rec = new SR();
+      rec.lang = 'en-NG';
+      const btn = document.getElementById('micBtn');
+      btn.textContent = '🔴';
+      rec.onresult = e => {
+        const transcript = e.results[0][0].transcript;
+        document.getElementById('chatInput').value = transcript;
+        btn.textContent = '🎙️';
+        sendChat();
+      };
+      rec.onerror = () => { btn.textContent = '🎙️'; toast('Could not hear voice—try again'); };
+      rec.onend = () => { btn.textContent = '🎙️'; };
+      rec.start();
+    }
+
+    // Math-Driven Smart Financial Advisor (+ Gemini AI when key is set)
     function quickAsk(q) {
       document.getElementById('chatInput').value = q;
       sendChat();
     }
 
-    function sendChat() {
+    async function sendChat() {
       const inp = document.getElementById('chatInput');
       const text = inp.value.trim();
       if (!text) return;
       inp.value = '';
       state.chat.push({ role: 'user', text });
       state.notes.push(text);
+      save();
+
+      if (state.geminiKey) {
+        try {
+          const summary = {
+            survivalMode: state.survivalMode,
+            survivalDays: state.survivalDays || 21,
+            buckets: state.buckets.map(b => ({ id: b.id, name: b.name, balance: Math.round(b.balance), pct: b.pct })),
+            rentGoal: state.rentGoal,
+            loanGoal: state.loanGoal,
+            jobs: state.jobs
+          };
+          const sys = `You are NairaFlow AI, a sharp, friendly Nigerian personal finance advisor. User's live data: ${JSON.stringify(summary)}. Keep answers concise, practical, and in Naira (₦). If the user asks you to log a spend or income, include ONE JSON block at the end on its own line: {"action":"spend","bucket":"bills|rent|savings|loan|data|family|enjoyment","amount":1000,"note":"reason"} or {"action":"income","amount":10000,"source":"Job 1","mode":"split|bills"}.`;
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: sys + '\n\nUser: ' + text }] }]
+            })
+          });
+          const data = await res.json();
+          let aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (aiText) {
+            const jsonMatch = aiText.match(/\{[\s\S]*"action"[\s\S]*\}/);
+            if (jsonMatch) {
+              try {
+                const act = JSON.parse(jsonMatch[0]);
+                if (act.action === 'spend' && act.amount > 0) {
+                  const b = state.buckets.find(x => x.id === act.bucket) || state.buckets.find(x => x.id === 'bills');
+                  const deductedMap = deductWithSpillover(b.id, act.amount);
+                  state.transactions.unshift({ id: 'tx_' + Date.now(), source: `${b.name}: ${act.note || 'AI Logged'}`, bucketId: b.id, deductedMap, amount: -act.amount, date: new Date().toISOString() });
+                  toast(`✨ Gemini logged −${fmt(act.amount)}`);
+                } else if (act.action === 'income' && act.amount > 0) {
+                  const allocations = applyIncomeToBuckets(act.amount, act.mode || 'split');
+                  state.transactions.unshift({ id: 'tx_' + Date.now(), source: act.source || 'Gemini Logged', amount: act.amount, allocations, date: new Date().toISOString() });
+                  toast(`✨ Gemini logged +${fmt(act.amount)}`);
+                }
+              } catch {}
+              aiText = aiText.replace(jsonMatch[0], '').trim();
+            }
+            state.chat.push({ role: 'ai', text: aiText });
+            save();
+            return;
+          }
+        } catch {}
+      }
 
       const getB = id => state.buckets.find(b => b.id === id)?.balance || 0;
       const rent = getB('rent');
