@@ -262,8 +262,45 @@
 
       <!-- 3 Jobs Schedule -->
       <div class="card">
-        <div class="card-title"><span>Your 3 Jobs &amp; Paydays</span></div>
+        <div class="card-title">
+          <span>Your 3 Jobs &amp; Paydays</span>
+          <button class="small" onclick="toggleEditJobs()">Edit Jobs</button>
+        </div>
         <div id="jobsList"></div>
+        <div id="editJobsPanel" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
+          <div id="jobInputs" style="display:grid; gap:8px;"></div>
+          <button class="small primary" style="margin-top:8px;" onclick="saveJobs()">Save Jobs</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spend / Withdraw & Savings Goal -->
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-title"><span>Spend / Withdraw from Bucket</span></div>
+        <div class="row" style="margin-bottom:8px;">
+          <select id="spendBucket">
+            <option value="rent">Rent &amp; Bills</option>
+            <option value="savings">Emergency &amp; Savings</option>
+            <option value="family">Family &amp; Friends</option>
+            <option value="enjoyment">Enjoyment</option>
+          </select>
+          <input type="number" id="spendAmount" placeholder="Amount (₦)" />
+        </div>
+        <div class="row">
+          <input type="text" id="spendNote" placeholder="Note (e.g. Uber, Mom, Rent)" />
+          <button class="primary" style="flex:0 0 auto;" onclick="logSpend()">Log Spend</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Savings Goal Target</span></div>
+        <div class="row" style="margin-bottom:8px;">
+          <input type="text" id="goalNameInput" placeholder="Goal name (e.g. Emergency Fund)" />
+          <input type="number" id="goalTargetInput" placeholder="Target (₦)" />
+        </div>
+        <button class="small primary" onclick="saveGoal()">Set Goal</button>
+        <div id="goalProgress" style="margin-top:10px;"></div>
       </div>
     </section>
 
@@ -307,6 +344,7 @@
       ],
       transactions: [],
       notes: [],
+      goal: { name: 'Emergency Fund', target: 500000 },
       chat: [
         { role: 'ai', text: "Hi! I'm your NairaFlow Advisor. Tell me what you're saving for (like rent, family, or an upcoming event) or log a paycheck above—I'll help you plan around your 3 paydays." }
       ]
@@ -384,13 +422,25 @@
       cb.innerHTML = state.chat.map(m => `<div class="msg ${m.role}">${m.text}</div>`).join('');
       cb.scrollTop = cb.scrollHeight;
 
+      // Goal Progress
+      const g = state.goal || { name: 'Emergency Fund', target: 500000 };
+      const savBal = state.buckets.find(b => b.id === 'savings')?.balance || 0;
+      const gPct = g.target > 0 ? Math.min(100, Math.round((savBal / g.target) * 100)) : 0;
+      document.getElementById('goalProgress').innerHTML = `
+        <div class="row" style="justify-content:space-between; font-size:0.85rem; margin-bottom:4px;">
+          <span><strong>${g.name}</strong></span>
+          <span>${fmt(savBal)} / ${fmt(g.target)} (${gPct}%)</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${gPct}%; background:var(--accent);"></div></div>
+      `;
+
       // Transactions
       const tl = document.getElementById('txList');
       tl.innerHTML = state.transactions.length
         ? state.transactions.slice(0, 15).map(t => `
             <div class="tx-item">
               <span><strong>${t.source}</strong> <span class="muted">(${new Date(t.date).toLocaleDateString()})</span></span>
-              <span style="color:var(--accent); font-weight:700;">+${fmt(t.amount)}</span>
+              <span style="color:${t.amount >= 0 ? 'var(--accent)' : 'var(--danger)'}; font-weight:700;">${t.amount >= 0 ? '+' : '-'}${fmt(Math.abs(t.amount))}</span>
             </div>
           `).join('')
         : '<div class="muted">No paydays logged yet. Paste a bank alert or tap + Log on a job.</div>';
@@ -507,6 +557,55 @@
 
       state.chat.push({ role: 'ai', text: reply });
       save();
+    }
+
+    function toggleEditJobs() {
+      const p = document.getElementById('editJobsPanel');
+      const showing = p.style.display === 'block';
+      p.style.display = showing ? 'none' : 'block';
+      if (!showing) {
+        document.getElementById('jobInputs').innerHTML = state.jobs.map((j, i) => `
+          <div class="row">
+            <input type="text" id="jname_${i}" value="${j.name}" placeholder="Job name" />
+            <input type="number" id="jday_${i}" value="${j.day}" min="1" max="31" placeholder="Day" style="max-width:70px;" />
+            <input type="number" id="jexp_${i}" value="${j.expected}" placeholder="Amount" />
+          </div>
+        `).join('');
+      }
+    }
+
+    function saveJobs() {
+      state.jobs = state.jobs.map((j, i) => ({
+        name: document.getElementById(`jname_${i}`).value.trim() || j.name,
+        day: Math.min(31, Math.max(1, parseInt(document.getElementById(`jday_${i}`).value) || j.day)),
+        expected: parseFloat(document.getElementById(`jexp_${i}`).value) || j.expected
+      }));
+      document.getElementById('editJobsPanel').style.display = 'none';
+      save();
+      toast('Jobs updated!');
+    }
+
+    function logSpend() {
+      const bucketId = document.getElementById('spendBucket').value;
+      const amt = parseFloat(document.getElementById('spendAmount').value) || 0;
+      const note = document.getElementById('spendNote').value.trim() || 'Spend';
+      if (amt <= 0) { toast('Enter a valid amount'); return; }
+      const b = state.buckets.find(x => x.id === bucketId);
+      if (!b) return;
+      b.balance = Math.max(0, b.balance - amt);
+      state.transactions.unshift({ source: `${b.name}: ${note}`, amount: -amt, date: new Date().toISOString() });
+      document.getElementById('spendAmount').value = '';
+      document.getElementById('spendNote').value = '';
+      save();
+      toast(`Logged -${fmt(amt)} from ${b.name}`);
+    }
+
+    function saveGoal() {
+      const name = document.getElementById('goalNameInput').value.trim() || 'Emergency Fund';
+      const target = parseFloat(document.getElementById('goalTargetInput').value) || 500000;
+      state.goal = { name, target };
+      save();
+      toast('Savings goal updated!');
     }
 
     function exportData() {
