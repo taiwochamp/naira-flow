@@ -192,6 +192,7 @@
       <span class="brand-badge">3-Job Auto-Splitter</span>
     </div>
     <div class="header-actions">
+      <button class="small" id="notifyBtn" onclick="enableNotifications()">🔔 Notify</button>
       <button class="small" onclick="exportData()">Export Backup</button>
       <button class="small" onclick="document.getElementById('importFile').click()">Import</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
@@ -381,6 +382,23 @@
       t.textContent = msg;
       t.style.display = 'block';
       setTimeout(() => t.style.display = 'none', 2600);
+    }
+
+    async function enableNotifications() {
+      if (!('Notification' in window)) { toast('Notifications not supported on this browser'); return; }
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        toast('Notifications enabled!');
+        sendNotify('NairaFlow', 'Notifications are active for paydays, withdrawals, and goals.');
+      } else {
+        toast('Notification permission denied');
+      }
+    }
+
+    function sendNotify(title, body) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, { body });
+      }
     }
 
     function render() {
