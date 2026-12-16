@@ -674,9 +674,9 @@
     const DEFAULT_STATE = {
       buckets: structuredClone(DEFAULT_BUCKETS),
       jobs: [
-        { name: 'Job 1 (Access/ALAT)', day: 25, expected: 255000 },
-        { name: 'Job 2 (Access/ALAT)', day: 15, expected: 275000 },
-        { name: 'Job 3 (Salary 3)', day: 5, expected: 100000 }
+        { name: 'ReelFruit (Main)', day: 25, expected: 255000 },
+        { name: 'TechClout', day: 30, expected: 275000 },
+        { name: 'Eleba Restaurant', day: 13, expected: 100000 }
       ],
       rentGoal: { target: 600000, monthsLeft: 4 },
       loanGoal: { initial: 150000, remaining: 150000 },
@@ -1155,7 +1155,7 @@
                 ${j.name}
                 <span class="pill ${paidThisMonth ? 'spend' : ''}" style="margin-left:4px;">${paidThisMonth ? '✓ Logged this mo' : 'Pending / Uncertain'}</span>
               </div>
-              <div class="job-meta">Expected ~day ${j.day} • ${fmt(j.expected)}</div>
+              <div class="job-meta">Pays ~${j.day}${[1,21,31].includes(j.day)?'st':[2,22].includes(j.day)?'nd':[3,23].includes(j.day)?'rd':'th'} of the month • ${fmt(j.expected)}</div>
             </div>
             <button class="small primary" onclick="quickLogJob(${idx})">+ Log</button>
           </div>
