@@ -1,8 +1,6 @@
 // NairaFlow Gmail Bank Alert Monitor (Google Apps Script)
-// 1. Go to https://script.google.com -> New Project
-// 2. Paste this code, save, and run `setup()` once to create the label & trigger
-// 3. Click Deploy -> New deployment -> Web app (Execute as: Me, Who has access: Anyone)
-// 4. Copy the Web App URL and paste it into NairaFlow -> Gmail Sync!
+// 1. Paste into https://script.google.com, Save, and run `setup()` once.
+// 2. Deploy -> Manage deployments -> Edit -> New version -> Deploy.
 
 const LABEL_NAME = 'NairaFlow_Logged';
 
@@ -10,22 +8,46 @@ function setup() {
   if (!GmailApp.getUserLabelByName(LABEL_NAME)) {
     GmailApp.createLabel(LABEL_NAME);
   }
-  // Run every 1 minute
+  const props = PropertiesService.getScriptProperties();
+  // Only track emails arriving AFTER setup() is run
+  props.setProperty('startTime', String(Math.floor(Date.now() / 1000)));
+  props.setProperty('alerts', '[]');
+
+  // Avoid duplicate triggers
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('scanBankAlerts').timeBased().everyMinutes(1).create();
 }
 
 function scanBankAlerts() {
   const label = GmailApp.getUserLabelByName(LABEL_NAME) || GmailApp.createLabel(LABEL_NAME);
-  const query = '(credit OR debit OR alert OR transaction OR transfer) newer_than:2d -label:' + LABEL_NAME;
-  const threads = GmailApp.search(query, 0, 20);
   const props = PropertiesService.getScriptProperties();
+  const startTime = props.getProperty('startTime') || String(Math.floor(Date.now() / 1000));
+
+  // Strict query: must be after startTime, not promotions/social, and look like a real bank alert
+  const query = `after:${startTime} -category:promotions -category:social -label:${LABEL_NAME} (NGN OR ₦) ("credit" OR "debit" OR "acct" OR "balance" OR "transaction" OR "transfer")`;
+  const threads = GmailApp.search(query, 0, 20);
   const existing = JSON.parse(props.getProperty('alerts') || '[]');
 
   threads.forEach(t => {
     const msg = t.getMessages().pop();
-    const body = (msg.getSubject() + ' ' + msg.getPlainBody()).slice(0, 1000);
-    const match = body.match(/(?:NGN|₦|N)\s*([\d,]+(?:\.\d{1,2})?)/i);
-    if (match) {
+    const msgSec = Math.floor(msg.getDate().getTime() / 1000);
+    if (msgSec <= Number(startTime)) {
+      t.addLabel(label);
+      return;
+    }
+
+    const body = (msg.getSubject() + ' ' + msg.getPlainBody()).slice(0, 1500);
+    // Ignore marketing/newsletter emails
+    if (/unsubscribe|newsletter|promo|discount/i.test(body)) {
+      t.addLabel(label);
+      return;
+    }
+
+    // Must match real bank alert structure + Naira amount
+    const isBankAlert = /(acct|account|avail\.?\s*bal|available\s*balance|tran\s*amt|credit\s*alert|debit\s*alert|transaction\s*alert|you\s+received|you\s+sent)/i.test(body);
+    const match = body.match(/(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)/i);
+
+    if (isBankAlert && match) {
       const amount = parseFloat(match[1].replace(/,/g, '')) || 0;
       if (amount > 0) {
         const isDebit = /\b(debit|dr|withdrawal|withdraw|sent|transfer to)\b/i.test(body);
