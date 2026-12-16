@@ -1695,7 +1695,7 @@
             jobs: state.jobs
           };
           const sys = `You are NairaFlow AI, a sharp, friendly Nigerian personal finance advisor. User's live data: ${JSON.stringify(summary)}. Keep answers concise, practical, and in Naira (₦). If the user asks you to log a spend or income, include ONE JSON block at the end on its own line: {"action":"spend","bucket":"bills|rent|savings|loan|data|family|enjoyment","amount":1000,"note":"reason"} or {"action":"income","amount":10000,"source":"Job 1","mode":"split|bills"}.`;
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
