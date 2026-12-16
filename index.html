@@ -20,7 +20,9 @@
       --accent: #10b981;
       --accent-soft: rgba(16, 185, 129, 0.14);
       --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
       --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
       --blue: #3b82f6;
       --purple: #a855f7;
       --pink: #ec4899;
@@ -35,35 +37,36 @@
       padding-bottom: 80px;
     }
     header {
-      background: rgba(19, 26, 34, 0.9);
+      background: rgba(19, 26, 34, 0.92);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 14px 18px;
+      padding: 12px 16px;
       position: sticky;
       top: 0;
       z-index: 20;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.05rem; }
     .brand-badge {
       background: var(--accent-soft);
       color: var(--accent);
-      padding: 4px 8px;
+      padding: 3px 8px;
       border-radius: 8px;
-      font-size: 0.75rem;
-      font-weight: 600;
+      font-size: 0.72rem;
+      font-weight: 700;
     }
-    .header-actions { display: flex; gap: 8px; }
+    .header-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     button {
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
       padding: 8px 12px;
       border-radius: 10px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
       transition: 0.15s ease;
@@ -75,8 +78,27 @@
       border-color: var(--accent);
     }
     button.primary:hover { filter: brightness(1.08); }
-    button.small { padding: 5px 10px; font-size: 0.78rem; }
-    main { max-width: 960px; margin: 0 auto; padding: 18px 16px; display: grid; gap: 18px; }
+    button.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    button.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    button.small { padding: 5px 10px; font-size: 0.76rem; }
+    button.icon-btn {
+      padding: 2px 7px;
+      font-size: 0.74rem;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+    }
+    button.icon-btn:hover { color: var(--danger); border-color: var(--danger); }
+    main { max-width: 980px; margin: 0 auto; padding: 16px 14px; display: grid; gap: 16px; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -90,35 +112,44 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
     .stat-box {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-    }
-    .stat-label { font-size: 0.78rem; color: var(--muted); }
-    .stat-val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; }
-    .bucket-card {
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 4px;
     }
-    .bucket-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.9rem; }
+    .stat-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 1.32rem; font-weight: 800; }
+    .stat-sub { font-size: 0.75rem; color: var(--muted); }
+    .bucket-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .bucket-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.88rem; gap: 6px; }
     .pill {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       padding: 2px 8px;
       border-radius: 999px;
       background: rgba(255,255,255,0.07);
       color: var(--muted);
+      white-space: nowrap;
     }
-    .bar-bg { height: 6px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; }
+    .pill.locked { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+    .pill.spend { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
+    .bar-bg { height: 7px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
     input, textarea, select {
       width: 100%;
@@ -126,13 +157,13 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.9rem;
+      padding: 9px 11px;
+      font-size: 0.88rem;
       font-family: inherit;
     }
     input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
-    .row { display: flex; gap: 10px; align-items: center; }
-    .row > * { flex: 1; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .row > * { flex: 1 1 120px; }
     .job-item {
       display: flex;
       justify-content: space-between;
@@ -144,9 +175,29 @@
       margin-bottom: 8px;
       gap: 10px;
     }
-    .job-meta { font-size: 0.78rem; color: var(--muted); }
+    .job-meta { font-size: 0.76rem; color: var(--muted); }
+    .queue-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+      display: grid;
+      gap: 8px;
+    }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chip {
+      font-size: 0.75rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
     .chat-box {
-      max-height: 280px;
+      max-height: 290px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -157,22 +208,33 @@
     .msg {
       padding: 10px 14px;
       border-radius: 12px;
-      font-size: 0.88rem;
-      max-width: 88%;
+      font-size: 0.86rem;
+      max-width: 90%;
       white-space: pre-wrap;
     }
     .msg.ai { background: var(--surface-2); border: 1px solid var(--border); align-self: flex-start; }
     .msg.user { background: var(--accent-soft); border: 1px solid rgba(16,185,129,0.35); align-self: flex-end; }
-    .tx-list { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+    .tx-list { display: flex; flex-direction: column; gap: 7px; max-height: 250px; overflow-y: auto; }
     .tx-item {
       display: flex;
       justify-content: space-between;
-      font-size: 0.84rem;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.83rem;
       padding: 8px 10px;
       background: var(--surface-2);
       border-radius: 8px;
     }
-    .muted { color: var(--muted); font-size: 0.82rem; }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+    .banner {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .banner.warn { background: var(--warn-soft); border-color: rgba(245,158,11,0.35); color: #fcd34d; }
     .toast {
       position: fixed;
       bottom: 18px;
@@ -183,9 +245,10 @@
       font-weight: 700;
       padding: 10px 18px;
       border-radius: 999px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       display: none;
-      z-index: 50;
+      z-index: 60;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
     }
   </style>
 </head>
@@ -193,175 +256,235 @@
   <header>
     <div class="brand">
       <span>₦ NairaFlow</span>
-      <span class="brand-badge">3-Job Auto-Splitter</span>
+      <span class="brand-badge">Smart Survival &amp; Rent Planner</span>
     </div>
     <div class="header-actions">
       <button class="small" id="notifyBtn" onclick="enableNotifications()">🔔 Notify</button>
-      <button class="small" onclick="exportData()">Export Backup</button>
-      <button class="small" onclick="document.getElementById('importFile').click()">Import</button>
+      <button class="small" onclick="exportData()">Backup</button>
+      <button class="small" onclick="document.getElementById('importFile').click()">Restore</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
     </div>
   </header>
 
   <main>
-    <!-- Summary -->
+    <!-- Top 4 Reality-Check Cards -->
     <section class="grid-4" id="summaryGrid">
       <div class="stat-box">
-        <div class="stat-label">Total Balance</div>
-        <div class="stat-val" id="totalBalance">₦0</div>
+        <div class="stat-label">Safe to Spend (OPay / Daily)</div>
+        <div class="stat-val" id="safeBalance" style="color:var(--accent);">₦0</div>
+        <div class="stat-sub" id="survivalPace">21-day survival pace: ₦0/day</div>
       </div>
       <div class="stat-box">
-        <div class="stat-label">Next Payday</div>
-        <div class="stat-val" id="nextPayday" style="font-size:1.05rem;">—</div>
+        <div class="stat-label">Locked (ALAT / Access)</div>
+        <div class="stat-val" id="lockedBalance" style="color:#60a5fa;">₦0</div>
+        <div class="stat-sub" id="totalBalanceSub">Rent + Savings + Loan pot</div>
       </div>
       <div class="stat-box">
-        <div class="stat-label">Logged This Month</div>
+        <div class="stat-label">Enjoyment Left</div>
+        <div class="stat-val" id="enjoymentLeft">₦0</div>
+        <div class="stat-sub" id="enjoymentStatus">Guilt-free flex cap</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">This Month Income</div>
         <div class="stat-val" id="monthIncome">₦0</div>
+        <div class="stat-sub" id="nextPayday">Next payday: —</div>
       </div>
-      <div class="stat-box">
-        <div class="stat-label">Split Rule</div>
-        <div class="stat-val" id="splitHealth" style="font-size:1.05rem; color:var(--accent);">100% Allocated</div>
+    </section>
+
+    <!-- Priority Goals: Rent Countdown (600k in 4 mos) & Loan Payoff (150k -> 0) -->
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>🏠 Priority #1: Rent Target</span>
+          <button class="small" onclick="togglePanel('editRentPanel')">Edit Target</button>
+        </div>
+        <div id="rentProgressBox"></div>
+        <div id="editRentPanel" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
+          <div class="row" style="margin-bottom:8px;">
+            <div>
+              <div class="stat-label" style="margin-bottom:3px;">Rent Target (₦)</div>
+              <input type="number" id="rentTargetInp" placeholder="600000" />
+            </div>
+            <div>
+              <div class="stat-label" style="margin-bottom:3px;">Months Left</div>
+              <input type="number" id="rentMonthsInp" min="1" max="24" placeholder="4" />
+            </div>
+          </div>
+          <button class="small primary" onclick="saveRentGoal()">Save Rent Plan</button>
+        </div>
       </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📉 Loan Payoff Tracker</span>
+          <button class="small" onclick="togglePanel('editLoanPanel')">Edit Debt</button>
+        </div>
+        <div id="loanProgressBox"></div>
+        <div id="editLoanPanel" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
+          <div class="row" style="margin-bottom:8px;">
+            <div>
+              <div class="stat-label" style="margin-bottom:3px;">Total Loan Size (₦)</div>
+              <input type="number" id="loanInitialInp" placeholder="150000" />
+            </div>
+            <div>
+              <div class="stat-label" style="margin-bottom:3px;">Remaining to Pay (₦)</div>
+              <input type="number" id="loanRemainingInp" placeholder="150000" />
+            </div>
+          </div>
+          <button class="small primary" onclick="saveLoanGoal()">Update Loan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gmail Auto-Sync: Pending Credits (Self-Transfer Guard) & Pending Withdrawals -->
+    <section class="card">
+      <div class="card-title">
+        <span>📩 Gmail Bank Alert Sync <span class="muted" id="lastSyncText" style="font-weight:400;"></span></span>
+        <div style="display:flex; gap:6px;">
+          <button class="small" onclick="togglePanel('gmailSetupPanel')">Link Settings</button>
+          <button class="small primary" onclick="syncGmail(false)">Sync Gmail Now</button>
+        </div>
+      </div>
+      <div id="gmailSetupPanel" style="display:none; margin-bottom:10px;">
+        <div class="row">
+          <input type="text" id="gmailUrlInput" placeholder="Paste your Google Apps Script Web App URL (/exec)..." onchange="saveGmailUrl()" />
+        </div>
+        <p class="muted" style="margin-top:4px;">Watches ALAT, Access, OPay &amp; Moniepoint. Self-transfers between your banks can be ignored in 1 tap below.</p>
+      </div>
+      <div id="pendingCreditsBox"></div>
+      <div id="pendingDebitsBox"></div>
     </section>
 
     <!-- Buckets -->
     <section class="card">
       <div class="card-title">
-        <span>Your Auto-Split Buckets</span>
-        <button class="small" onclick="toggleEditBuckets()">Edit %</button>
+        <span>🗂️ Your 7 Money Buckets</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="small" onclick="openAdjustBalances()">Set / Move Balances</button>
+          <button class="small" onclick="toggleEditBuckets()">Edit Split %</button>
+        </div>
       </div>
+      <div id="enjoymentAlertBanner"></div>
       <div class="grid-4" id="bucketsGrid"></div>
+
+      <!-- Set exact current cash (e.g. ₦44,201 today) or move between buckets -->
+      <div id="adjustBalancesPanel" style="display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+        <p class="muted" style="margin-bottom:8px;">Set the exact cash you currently hold in each bucket today (e.g. put your ₦44,201 into Bills &amp; Survival / Data / Enjoyment):</p>
+        <div class="grid-4" id="balanceInputs"></div>
+        <div style="margin-top:10px; display:flex; justify-content:flex-end; gap:8px;">
+          <button class="small" onclick="document.getElementById('adjustBalancesPanel').style.display='none'">Close</button>
+          <button class="small primary" onclick="saveExactBalances()">Save Exact Balances</button>
+        </div>
+      </div>
+
+      <!-- Edit Split % -->
       <div id="editBucketsPanel" style="display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
-        <p class="muted" style="margin-bottom:8px;">Adjust how every incoming paycheck is automatically split (must total 100%):</p>
+        <p class="muted" style="margin-bottom:8px;">How every new salary/income is automatically split (must total 100%):</p>
         <div class="grid-4" id="bucketInputs"></div>
         <div style="margin-top:10px; display:flex; justify-content:flex-end; gap:8px;">
-          <button class="small primary" onclick="saveBucketRules()">Save Rules</button>
+          <button class="small" onclick="document.getElementById('editBucketsPanel').style.display='none'">Close</button>
+          <button class="small primary" onclick="saveBucketRules()">Save Split %</button>
         </div>
       </div>
     </section>
 
-    <!-- Log Payday & Bank Alert Parser -->
+    <!-- Manual Spend & Manual Income / Screenshot Parser -->
     <section class="grid-2">
       <div class="card">
-        <div class="card-title"><span>1-Tap Payday &amp; Bank Alert Parser</span></div>
-        <p class="muted" style="margin-bottom:10px;">Paste a bank credit alert, upload a screenshot, or enter an amount:</p>
-        <textarea id="alertInput" rows="3" placeholder="e.g. Acct: 0123*** Credited with NGN 255,000.00 from Job 1..."></textarea>
-        <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
-          <button class="small" onclick="document.getElementById('alertImgInput').click()">📷 Upload Alert Screenshot</button>
-          <input type="file" id="alertImgInput" accept="image/*" style="display:none" onchange="handleAlertImage(event)" />
-          <span class="muted" id="ocrStatus"></span>
-        </div>
-        <div class="row" style="margin-top:10px;">
-          <input type="number" id="manualAmount" placeholder="Or type amount (₦)" />
-          <select id="jobSelect">
-            <option value="Job 1">Job 1</option>
-            <option value="Job 2">Job 2</option>
-            <option value="Job 3">Job 3</option>
-            <option value="Side Hustle">Other Income</option>
-          </select>
-        </div>
-        <div style="margin-top:10px; display:flex; gap:8px;">
-          <button class="primary" style="flex:1;" onclick="logIncome()">Auto-Split &amp; Log Income</button>
-        </div>
-      </div>
-
-      <!-- 3 Jobs Schedule -->
-      <div class="card">
-        <div class="card-title">
-          <span>Your 3 Jobs &amp; Paydays</span>
-          <button class="small" onclick="toggleEditJobs()">Edit Jobs</button>
-        </div>
-        <div id="jobsList"></div>
-        <div id="editJobsPanel" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
-          <div id="jobInputs" style="display:grid; gap:8px;"></div>
-          <button class="small primary" style="margin-top:8px;" onclick="saveJobs()">Save Jobs</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Spend / Withdraw & Savings Goal -->
-    <section class="grid-2">
-      <div class="card">
-        <div class="card-title"><span>Spend / Withdraw from Bucket</span></div>
+        <div class="card-title"><span>💸 Log Spend / Withdrawal</span></div>
         <div class="row" style="margin-bottom:8px;">
-          <select id="spendBucket">
-            <option value="rent">Rent (Savings)</option>
-            <option value="savings">Emergency &amp; Savings</option>
-            <option value="bills">Bills &amp; Utilities</option>
-            <option value="data">Data Subscription</option>
-            <option value="loan">Loan Repayment</option>
-            <option value="family">Family &amp; Friends</option>
-            <option value="enjoyment">Enjoyment</option>
-          </select>
+          <select id="spendBucket"></select>
           <input type="number" id="spendAmount" placeholder="Amount (₦)" />
         </div>
         <div class="row">
-          <input type="text" id="spendNote" placeholder="Note (e.g. Uber, Mom, Rent)" />
+          <input type="text" id="spendNote" placeholder="What for? (e.g. Food, MTN Data, Loan payment)" />
           <button class="primary" style="flex:0 0 auto;" onclick="logSpend()">Log Spend</button>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title"><span>Savings Goal Target</span></div>
-        <div class="row" style="margin-bottom:8px;">
-          <input type="text" id="goalNameInput" placeholder="Goal name (e.g. Emergency Fund)" />
-          <input type="number" id="goalTargetInput" placeholder="Target (₦)" />
+        <div class="card-title"><span>➕ Log Payday / Alert Screenshot</span></div>
+        <textarea id="alertInput" rows="2" placeholder="Paste bank alert text or upload screenshot below..."></textarea>
+        <div style="margin-top:7px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button class="small" onclick="document.getElementById('alertImgInput').click()">📷 Scan Alert Image</button>
+          <input type="file" id="alertImgInput" accept="image/*" style="display:none" onchange="handleAlertImage(event)" />
+          <span class="muted" id="ocrStatus"></span>
         </div>
-        <button class="small primary" onclick="saveGoal()">Set Goal</button>
-        <div id="goalProgress" style="margin-top:10px;"></div>
+        <div class="row" style="margin-top:8px;">
+          <input type="number" id="manualAmount" placeholder="Amount (₦)" />
+          <select id="jobSelect"></select>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <select id="incomeTargetMode" style="max-width:190px;">
+            <option value="split">Auto-Split (All Buckets)</option>
+            <option value="bills">Only → Bills &amp; Survival</option>
+            <option value="rent">Only → Rent (Savings)</option>
+            <option value="data">Only → Data</option>
+            <option value="enjoyment">Only → Enjoyment</option>
+          </select>
+          <button class="primary" onclick="logIncome()">Log Money In</button>
+        </div>
       </div>
     </section>
 
-    <!-- Gmail Auto-Sync & Pending Withdrawals -->
+    <!-- 3 Jobs & Uncertain Payday Tracker -->
     <section class="card">
       <div class="card-title">
-        <span>Gmail Bank Alert Sync</span>
-        <button class="small primary" onclick="syncGmail()">Sync Gmail Now</button>
+        <span>💼 Your 3 Jobs (Access &amp; ALAT Salaries)</span>
+        <button class="small" onclick="toggleEditJobs()">Edit Jobs</button>
       </div>
-      <div class="row" style="margin-bottom:8px;">
-        <input type="text" id="gmailUrlInput" placeholder="Paste your Google Apps Script Web App URL here..." onchange="saveGmailUrl()" />
+      <div class="grid-2" id="jobsList"></div>
+      <div id="editJobsPanel" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
+        <div id="jobInputs" style="display:grid; gap:8px;"></div>
+        <button class="small primary" style="margin-top:8px;" onclick="saveJobs()">Save Jobs</button>
       </div>
-      <div id="pendingDebitsBox"></div>
     </section>
 
-    <!-- AI Financial Advisor -->
+    <!-- Math-Driven AI Financial Advisor -->
     <section class="card">
       <div class="card-title">
-        <span>AI Financial Advisor</span>
-        <span class="pill">Context-Aware</span>
+        <span>🧠 Smart NairaFlow Advisor</span>
+        <span class="pill">Live Math on Your Balances</span>
+      </div>
+      <div class="chips">
+        <span class="chip" onclick="quickAsk('How do I stretch my current cash until payday?')">📅 Stretch my cash</span>
+        <span class="chip" onclick="quickAsk('Am I on track for my 600k rent?')">🏠 ₦600k Rent check</span>
+        <span class="chip" onclick="quickAsk('Can I spend 5000 on enjoyment today?')">🍔 Can I spend ₦5k?</span>
+        <span class="chip" onclick="quickAsk('Give me a full honest checkup')">📊 Full checkup</span>
       </div>
       <div class="chat-box" id="chatBox"></div>
       <div class="row">
-        <input type="text" id="chatInput" placeholder="Explain why you're saving, or ask for advice (e.g. 'I need ₦200k for family in Dec')..." onkeydown="if(event.key==='Enter') sendChat()" />
+        <input type="text" id="chatInput" placeholder="Ask e.g. 'Can I afford ₦10,000 for outing?' or explain why you spent/saved..." onkeydown="if(event.key==='Enter') sendChat()" />
         <button class="primary" style="flex:0 0 auto;" onclick="sendChat()">Ask</button>
       </div>
     </section>
 
-    <!-- Credits & Debits -->
+    <!-- Separate Credits & Debits with Filters & 1-Tap Undo -->
     <section class="grid-2">
       <div class="card">
         <div class="card-title">
-          <span style="color:var(--accent);">Credits (Income)</span>
+          <span style="color:var(--accent);">Credits (Money In)</span>
+          <span class="muted" id="creditsCount"></span>
         </div>
-        <input type="text" id="creditFilter" placeholder="Filter credits (e.g. Job 1, OPay)..." oninput="render()" style="margin-bottom:8px;" />
+        <input type="text" id="creditFilter" placeholder="Filter credits (e.g. Job 1, Access)..." oninput="render()" style="margin-bottom:8px;" />
         <div class="tx-list" id="creditsList"></div>
       </div>
       <div class="card">
         <div class="card-title">
           <span style="color:var(--danger);">Debits (Spending)</span>
-          <button class="small" onclick="askReset()">Reset App</button>
+          <button class="small danger" onclick="askReset()">Reset Balances</button>
         </div>
-        <input type="text" id="debitFilter" placeholder="Filter debits (e.g. Rent, Data, Mom)..." oninput="render()" style="margin-bottom:8px;" />
+        <input type="text" id="debitFilter" placeholder="Filter debits (e.g. Food, Data, OPay)..." oninput="render()" style="margin-bottom:8px;" />
         <div class="tx-list" id="debitsList"></div>
       </div>
     </section>
   </main>
 
-  <!-- Custom Reset Confirmation Modal -->
+  <!-- Custom Reset Confirmation Modal (Preserves Gmail Link & Jobs!) -->
   <div id="resetModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:100; align-items:center; justify-content:center; padding:16px;">
-    <div class="card" style="max-width:360px; width:100%; text-align:center;">
-      <div style="font-weight:700; font-size:1.05rem; margin-bottom:8px;">Reset All Data?</div>
-      <p class="muted" style="margin-bottom:16px;">This will clear all bucket balances, transactions, and pending withdrawals. This cannot be undone.</p>
+    <div class="card" style="max-width:380px; width:100%; text-align:center;">
+      <div style="font-weight:700; font-size:1.05rem; margin-bottom:8px;">Reset Balances &amp; Logs?</div>
+      <p class="muted" style="margin-bottom:14px;">This resets your bucket balances and transaction logs to ₦0, while <strong>keeping your Gmail Sync URL and 3 Job settings safe</strong>.</p>
       <div class="row">
         <button onclick="closeReset()">Cancel</button>
         <button style="background:var(--danger); color:#fff; border-color:var(--danger);" onclick="confirmReset()">Yes, Reset</button>
@@ -372,33 +495,80 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    // Tailored to ₦630k/mo expected across 3 jobs, ₦600k rent in 4 mos (25% = ~₦157.5k/mo),
+    // uncertain payday survival buffer, ₦150k loan payoff, and strict enjoyment control.
+    const DEFAULT_BUCKETS = [
+      { id: 'rent', name: 'Rent (Savings)', pct: 26, balance: 0, color: '#3b82f6', locked: true, bank: 'Keep in ALAT / Access' },
+      { id: 'bills', name: 'Bills & Survival', pct: 26, balance: 0, color: '#06b6d4', locked: false, bank: 'OPay / Survival Cash' },
+      { id: 'savings', name: 'Emergency Buffer', pct: 14, balance: 0, color: '#10b981', locked: true, bank: 'Keep in ALAT' },
+      { id: 'loan', name: 'Loan Repayment', pct: 14, balance: 0, color: '#f97316', locked: true, bank: 'Pay Debt Down' },
+      { id: 'data', name: 'Data Subscription', pct: 5, balance: 0, color: '#eab308', locked: false, bank: 'OPay' },
+      { id: 'family', name: 'Family & Friends', pct: 7, balance: 0, color: '#a855f7', locked: false, bank: 'Strict Cap' },
+      { id: 'enjoyment', name: 'Enjoyment', pct: 8, balance: 0, color: '#ec4899', locked: false, bank: 'OPay Flex Cap' }
+    ];
+
     const DEFAULT_STATE = {
-      buckets: [
-        { id: 'rent', name: 'Rent (Savings)', pct: 25, balance: 0, color: '#3b82f6' },
-        { id: 'savings', name: 'Emergency & Savings', pct: 20, balance: 0, color: '#10b981' },
-        { id: 'bills', name: 'Bills & Utilities', pct: 15, balance: 0, color: '#06b6d4' },
-        { id: 'data', name: 'Data Subscription', pct: 5, balance: 0, color: '#eab308' },
-        { id: 'loan', name: 'Loan Repayment', pct: 15, balance: 0, color: '#f97316' },
-        { id: 'family', name: 'Family & Friends', pct: 10, balance: 0, color: '#a855f7' },
-        { id: 'enjoyment', name: 'Enjoyment', pct: 10, balance: 0, color: '#ec4899' }
-      ],
+      buckets: structuredClone(DEFAULT_BUCKETS),
       jobs: [
-        { name: 'Job 1 (Main)', day: 25, expected: 255000 },
-        { name: 'Job 2 (Mid-Month)', day: 15, expected: 275000 },
-        { name: 'Job 3 (Freelance)', day: 5, expected: 100000 }
+        { name: 'Job 1 (Access/ALAT)', day: 25, expected: 255000 },
+        { name: 'Job 2 (Access/ALAT)', day: 15, expected: 275000 },
+        { name: 'Job 3 (Salary 3)', day: 5, expected: 100000 }
       ],
+      rentGoal: { target: 600000, monthsLeft: 4 },
+      loanGoal: { initial: 150000, remaining: 150000 },
       transactions: [],
       notes: [],
-      goal: { name: 'Emergency Fund', target: 500000 },
       gmailUrl: '',
+      lastSync: '',
       syncedIds: [],
+      pendingCredits: [],
       pendingDebits: [],
       chat: [
-        { role: 'ai', text: "Hi! I'm your NairaFlow Advisor. Tell me what you're saving for (like rent, family, or an upcoming event) or log a paycheck above—I'll help you plan around your 3 paydays." }
+        { role: 'ai', text: "Welcome back! I'm set up for your real goals:\n• ₦600,000 Rent due in 4 months (~₦150k/month needed)\n• ₦150,000 Loan payoff tracker\n• Self-transfer protection when moving cash from Access/ALAT to OPay\n\nTip: Tap 'Set / Move Balances' on Your 7 Money Buckets to put your current ₦44,201 into Bills & Survival so we track your daily runway accurately!" }
       ]
     };
 
-    let state = JSON.parse(localStorage.getItem('nairaflow_v1') || 'null') || structuredClone(DEFAULT_STATE);
+    function loadAndMigrateState() {
+      const raw = localStorage.getItem('nairaflow_v1');
+      if (!raw) return structuredClone(DEFAULT_STATE);
+      try {
+        const s = JSON.parse(raw);
+        // Ensure new fields exist without losing user's logged transactions or Gmail URL!
+        if (!s.rentGoal) s.rentGoal = { target: 600000, monthsLeft: 4 };
+        if (!s.loanGoal) s.loanGoal = { initial: 150000, remaining: 150000 };
+        if (!s.pendingCredits) s.pendingCredits = [];
+        if (!s.pendingDebits) s.pendingDebits = [];
+        if (!s.syncedIds) s.syncedIds = [];
+        if (!s.transactions) s.transactions = [];
+        if (!s.jobs || s.jobs.length < 3) s.jobs = structuredClone(DEFAULT_STATE.jobs);
+
+        // Migrate old 4-bucket layout to 7 buckets while preserving every Naira of existing balances
+        const existingMap = {};
+        (s.buckets || []).forEach(b => { existingMap[b.id] = b; });
+        const hasAll7 = DEFAULT_BUCKETS.every(db => existingMap[db.id]);
+        if (!hasAll7) {
+          s.buckets = DEFAULT_BUCKETS.map(db => ({
+            ...db,
+            balance: existingMap[db.id] ? (Number(existingMap[db.id].balance) || 0) : 0
+          }));
+        } else {
+          s.buckets = s.buckets.map(b => {
+            const meta = DEFAULT_BUCKETS.find(db => db.id === b.id) || {};
+            return { ...meta, ...b, locked: meta.locked ?? b.locked, bank: meta.bank || b.bank };
+          });
+        }
+
+        // Ensure every transaction has a unique id for 1-tap Undo
+        s.transactions.forEach((t, idx) => {
+          if (!t.id) t.id = 'tx_' + idx + '_' + Date.now();
+        });
+        return s;
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadAndMigrateState();
 
     function save() {
       localStorage.setItem('nairaflow_v1', JSON.stringify(state));
@@ -406,14 +576,21 @@
     }
 
     function fmt(n) {
-      return '₦' + Math.round(n).toLocaleString('en-NG');
+      return '₦' + Math.round(Number(n) || 0).toLocaleString('en-NG');
     }
 
     function toast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.style.display = 'block';
-      setTimeout(() => t.style.display = 'none', 2600);
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.style.display = 'none', 2800);
+    }
+
+    function togglePanel(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.display = el.style.display === 'none' ? 'block' : 'none';
     }
 
     async function enableNotifications() {
@@ -421,7 +598,7 @@
       const perm = await Notification.requestPermission();
       if (perm === 'granted') {
         toast('Notifications enabled!');
-        sendNotify('NairaFlow', 'Notifications are active for paydays, withdrawals, and goals.');
+        sendNotify('NairaFlow', 'Active for paydays, OPay spends, and rent milestones.');
       } else {
         toast('Notification permission denied');
       }
@@ -429,20 +606,56 @@
 
     function sendNotify(title, body) {
       if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification(title, { body });
+        try { new Notification(title, { body }); } catch {}
       }
     }
 
+    function guessBucketFromText(text) {
+      const s = (text || '').toLowerCase();
+      if (/mtn|airtel|glo|9mobile|data|airtime|vtu/.test(s)) return 'data';
+      if (/loan|fairmoney|carbon|palmpay loan|renmoney|branch|repay/.test(s)) return 'loan';
+      if (/rent|landlord|agent|house/.test(s)) return 'rent';
+      if (/nepa|ikedc|ekedc|aedc|electricity|token|light|lawma|water|fuel|transport|uber|bolt|tfare|bus/.test(s)) return 'bills';
+      if (/mom|mum|dad|sis|bro|family|gift|friend/.test(s)) return 'family';
+      if (/shawarma|chicken|pizza|cinema|club|bar|drink|eat|restaurant|outing|netflix|spotify|bet/.test(s)) return 'enjoyment';
+      return 'bills';
+    }
+
+    function bucketOptionsHtml(selectedId) {
+      return state.buckets.map(b =>
+        `<option value="${b.id}" ${b.id === selectedId ? 'selected' : ''}>${b.name} (${fmt(b.balance)})</option>`
+      ).join('');
+    }
+
     function render() {
-      const total = state.buckets.reduce((s, b) => s + b.balance, 0);
-      document.getElementById('totalBalance').textContent = fmt(total);
+      const lockedBuckets = state.buckets.filter(b => b.locked);
+      const safeBuckets = state.buckets.filter(b => !b.locked);
+      const lockedTotal = lockedBuckets.reduce((s, b) => s + b.balance, 0);
+      const safeTotal = safeBuckets.reduce((s, b) => s + b.balance, 0);
+      const grandTotal = lockedTotal + safeTotal;
+
+      document.getElementById('safeBalance').textContent = fmt(safeTotal);
+      document.getElementById('survivalPace').textContent = `21-day survival limit: ${fmt(safeTotal / 21)}/day`;
+      document.getElementById('lockedBalance').textContent = fmt(lockedTotal);
+      document.getElementById('totalBalanceSub').textContent = `Total across all buckets: ${fmt(grandTotal)}`;
+
+      const enjBucket = state.buckets.find(b => b.id === 'enjoyment') || { balance: 0 };
+      const enjEl = document.getElementById('enjoymentLeft');
+      enjEl.textContent = fmt(enjBucket.balance);
+      enjEl.style.color = enjBucket.balance <= 2000 ? 'var(--warn)' : 'var(--text)';
+      document.getElementById('enjoymentStatus').textContent =
+        enjBucket.balance <= 0 ? '₦0 left — pause flexing!' : 'Spend only from here for fun';
 
       const now = new Date();
-      const monthTx = state.transactions.filter(t => {
+      const monthCredits = state.transactions.filter(t => {
         const d = new Date(t.date);
-        return t.amount > 0 && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        return t.amount > 0 && !t.isAdjustment && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
       });
-      document.getElementById('monthIncome').textContent = fmt(monthTx.reduce((s, t) => s + t.amount, 0));
+      const monthDebits = state.transactions.filter(t => {
+        const d = new Date(t.date);
+        return t.amount < 0 && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      });
+      document.getElementById('monthIncome').textContent = fmt(monthCredits.reduce((s, t) => s + t.amount, 0));
 
       // Next payday
       const today = now.getDate();
@@ -453,100 +666,242 @@
       });
       const nj = sortedJobs[0];
       const daysLeft = nj.day >= today ? nj.day - today : 30 + nj.day - today;
-      document.getElementById('nextPayday').textContent = `${nj.name} (${daysLeft === 0 ? 'Today!' : 'in ' + daysLeft + 'd'})`;
+      document.getElementById('nextPayday').textContent = `Target: ${nj.name} (~${daysLeft === 0 ? 'Today' : daysLeft + 'd'})`;
 
-      // Buckets
-      const bg = document.getElementById('bucketsGrid');
-      bg.innerHTML = state.buckets.map(b => {
-        const share = total > 0 ? Math.round((b.balance / total) * 100) : 0;
+      // Priority #1: Rent Target (600k in 4 months)
+      const rentBal = state.buckets.find(b => b.id === 'rent')?.balance || 0;
+      const rg = state.rentGoal || { target: 600000, monthsLeft: 4 };
+      const rentPct = rg.target > 0 ? Math.min(100, Math.round((rentBal / rg.target) * 100)) : 0;
+      const rentNeeded = Math.max(0, rg.target - rentBal);
+      const perMonth = rg.monthsLeft > 0 ? rentNeeded / rg.monthsLeft : rentNeeded;
+      document.getElementById('rentTargetInp').value = rg.target;
+      document.getElementById('rentMonthsInp').value = rg.monthsLeft;
+      document.getElementById('rentProgressBox').innerHTML = `
+        <div style="display:flex; justify-content:space-between; font-size:0.88rem; margin-bottom:5px;">
+          <span>Saved: <strong style="color:#60a5fa;">${fmt(rentBal)}</strong> / ${fmt(rg.target)}</span>
+          <span class="pill locked">${rentPct}% • ${rg.monthsLeft} mo left</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${rentPct}%; background:#3b82f6;"></div></div>
+        <div class="muted" style="margin-top:6px;">
+          ${rentNeeded > 0
+            ? `Need <strong>${fmt(rentNeeded)}</strong> more (~<strong>${fmt(perMonth)}/month</strong>). Keep in ALAT/Access!`
+            : `🎉 Rent target of ${fmt(rg.target)} is 100% secured!`}
+        </div>
+      `;
+
+      // Loan Payoff Tracker (150k -> 0)
+      const lg = state.loanGoal || { initial: 150000, remaining: 150000 };
+      const loanPot = state.buckets.find(b => b.id === 'loan')?.balance || 0;
+      const paidOff = Math.max(0, lg.initial - lg.remaining);
+      const loanPct = lg.initial > 0 ? Math.min(100, Math.round((paidOff / lg.initial) * 100)) : 100;
+      document.getElementById('loanInitialInp').value = lg.initial;
+      document.getElementById('loanRemainingInp').value = lg.remaining;
+      document.getElementById('loanProgressBox').innerHTML = `
+        <div style="display:flex; justify-content:space-between; font-size:0.88rem; margin-bottom:5px;">
+          <span>Remaining Debt: <strong style="color:var(--warn);">${fmt(lg.remaining)}</strong></span>
+          <span class="pill">${loanPct}% cleared</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${loanPct}%; background:#f97316;"></div></div>
+        <div class="muted" style="margin-top:6px;">
+          Ready in Loan Bucket: <strong>${fmt(loanPot)}</strong> • Logging a spend from <em>Loan Repayment</em> lowers this debt automatically.
+        </div>
+      `;
+
+      // Enjoyment warning banner if enjoyment spending is high while rent is behind
+      const enjSpentMonth = monthDebits
+        .filter(t => t.bucketId === 'enjoyment' || t.source.toLowerCase().startsWith('enjoyment'))
+        .reduce((s, t) => s + Math.abs(t.amount), 0);
+      const bannerEl = document.getElementById('enjoymentAlertBanner');
+      if (enjBucket.balance === 0 && enjSpentMonth > 0) {
+        bannerEl.innerHTML = `<div class="banner warn">⚠️ Enjoyment bucket is at <strong>₦0</strong> (spent ${fmt(enjSpentMonth)} this month). Hold off on non-essentials until your next payday split so your ₦600k Rent &amp; Survival cash stay safe.</div>`;
+      } else {
+        bannerEl.innerHTML = '';
+      }
+
+      // 7 Buckets Grid
+      document.getElementById('bucketsGrid').innerHTML = state.buckets.map(b => {
+        const share = grandTotal > 0 ? Math.round((b.balance / grandTotal) * 100) : 0;
         return `
           <div class="bucket-card">
             <div class="bucket-top">
               <span>${b.name}</span>
-              <span class="pill">${b.pct}%</span>
+              <span class="pill ${b.locked ? 'locked' : 'spend'}">${b.pct}%</span>
             </div>
-            <div style="font-size:1.25rem; font-weight:800;">${fmt(b.balance)}</div>
+            <div style="font-size:1.22rem; font-weight:800;">${fmt(b.balance)}</div>
             <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, share)}%; background:${b.color};"></div></div>
+            <div class="job-meta">${b.locked ? '🔒 ' : '💳 '}${b.bank || ''}</div>
           </div>
         `;
       }).join('');
 
-      // Jobs
-      document.getElementById('jobsList').innerHTML = state.jobs.map((j, idx) => `
-        <div class="job-item">
-          <div>
-            <div style="font-weight:700; font-size:0.9rem;">${j.name}</div>
-            <div class="job-meta">Pays around day ${j.day} • Est. ${fmt(j.expected)}</div>
+      // Populate Spend Bucket & Job Select dropdowns dynamically
+      const spendSel = document.getElementById('spendBucket');
+      const prevSpend = spendSel.value || 'bills';
+      spendSel.innerHTML = bucketOptionsHtml(prevSpend);
+
+      const jobSel = document.getElementById('jobSelect');
+      const prevJob = jobSel.value;
+      jobSel.innerHTML = state.jobs.map(j => `<option value="${j.name}">${j.name}</option>`).join('') +
+        `<option value="Other Income">Other / Side Income</option>`;
+      if (prevJob) jobSel.value = prevJob;
+
+      // 3 Jobs List with paid-this-month badge
+      document.getElementById('jobsList').innerHTML = state.jobs.map((j, idx) => {
+        const paidThisMonth = monthCredits.some(t => t.source.includes(j.name));
+        return `
+          <div class="job-item">
+            <div>
+              <div style="font-weight:700; font-size:0.88rem;">
+                ${j.name}
+                <span class="pill ${paidThisMonth ? 'spend' : ''}" style="margin-left:4px;">${paidThisMonth ? '✓ Logged this mo' : 'Pending / Uncertain'}</span>
+              </div>
+              <div class="job-meta">Expected ~day ${j.day} • ${fmt(j.expected)}</div>
+            </div>
+            <button class="small primary" onclick="quickLogJob(${idx})">+ Log</button>
           </div>
-          <button class="small primary" onclick="quickLogJob(${idx})">+ Log</button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+
+      // Gmail URL, Pending Credits (Self-Transfer Guard), and Pending Debits (All 7 Buckets!)
+      const gInp = document.getElementById('gmailUrlInput');
+      if (gInp && state.gmailUrl && document.activeElement !== gInp) gInp.value = state.gmailUrl;
+      if (!state.gmailUrl) {
+        document.getElementById('gmailSetupPanel').style.display = 'block';
+      }
+      document.getElementById('lastSyncText').textContent = state.lastSync ? `(Last checked ${state.lastSync})` : '';
+
+      const pcb = document.getElementById('pendingCreditsBox');
+      const pcs = state.pendingCredits || [];
+      pcb.innerHTML = pcs.length
+        ? `<p class="muted" style="margin:6px 0;"><strong>Incoming Credits (${pcs.length})</strong> — Salary/Income or Self-Transfer between your banks?</p>` +
+          pcs.map((c, i) => `
+            <div class="queue-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                <div>
+                  <span style="font-weight:800; color:var(--accent); font-size:1rem;">+${fmt(c.amount)}</span>
+                  <span class="job-meta" style="margin-left:6px;">${new Date(c.date).toLocaleString()}</span>
+                  <div style="font-size:0.83rem;">${c.snippet || 'Credit Alert'}</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="small primary" onclick="confirmCredit(${i}, 'split')">✓ Split as Income</button>
+                  <button class="small" onclick="confirmCredit(${i}, 'bills')">→ Survival Cash Only</button>
+                  <button class="small warn" onclick="skipCredit(${i})">⇄ Self-Transfer (Ignore)</button>
+                </div>
+              </div>
+            </div>
+          `).join('')
+        : '';
+
+      const pdb = document.getElementById('pendingDebitsBox');
+      const pds = state.pendingDebits || [];
+      pdb.innerHTML = pds.length
+        ? `<p class="muted" style="margin:8px 0 6px;"><strong>Unlabelled Withdrawals (${pds.length})</strong> — label one by one whenever you're free:</p>` +
+          pds.map((d, i) => {
+            const guessed = guessBucketFromText(d.snippet);
+            return `
+              <div class="queue-card">
+                <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px;">
+                  <div>
+                    <span style="font-weight:800; color:var(--danger); font-size:0.98rem;">-${fmt(d.amount)}</span>
+                    <span class="job-meta" style="margin-left:6px;">${new Date(d.date).toLocaleString()}</span>
+                  </div>
+                </div>
+                <div style="font-size:0.82rem; color:var(--text);">${d.snippet || 'Bank Withdrawal Alert'}</div>
+                <div class="row">
+                  <select id="pdb_b_${i}">${bucketOptionsHtml(guessed)}</select>
+                  <input type="text" id="pdb_n_${i}" placeholder="What was this for? (e.g. Food, Bolt, Transfer)" />
+                  <button class="small primary" style="flex:0 0 auto;" onclick="confirmDebit(${i})">Save</button>
+                  <button class="small" style="flex:0 0 auto;" onclick="skipDebit(${i})" title="Ignore if you just moved cash to OPay">⇄ Self-Transfer</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : (!pcs.length ? '<div class="muted">No unlabelled bank alerts waiting. Tap "Sync Gmail Now" anytime to check ALAT, Access &amp; OPay.</div>' : '');
 
       // Chat
       const cb = document.getElementById('chatBox');
       cb.innerHTML = state.chat.map(m => `<div class="msg ${m.role}">${m.text}</div>`).join('');
       cb.scrollTop = cb.scrollHeight;
 
-      // Goal Progress
-      const g = state.goal || { name: 'Emergency Fund', target: 500000 };
-      const savBal = state.buckets.find(b => b.id === 'savings')?.balance || 0;
-      const gPct = g.target > 0 ? Math.min(100, Math.round((savBal / g.target) * 100)) : 0;
-      document.getElementById('goalProgress').innerHTML = `
-        <div class="row" style="justify-content:space-between; font-size:0.85rem; margin-bottom:4px;">
-          <span><strong>${g.name}</strong></span>
-          <span>${fmt(savBal)} / ${fmt(g.target)} (${gPct}%)</span>
-        </div>
-        <div class="bar-bg"><div class="bar-fill" style="width:${gPct}%; background:var(--accent);"></div></div>
-      `;
-
-      // Gmail URL & Pending Debits
-      const gInp = document.getElementById('gmailUrlInput');
-      if (gInp && state.gmailUrl) gInp.value = state.gmailUrl;
-      const pdb = document.getElementById('pendingDebitsBox');
-      if (pdb) {
-        const pds = state.pendingDebits || [];
-        pdb.innerHTML = pds.length
-          ? `<p class="muted" style="margin:8px 0 6px;">New withdrawals found—what were these for?</p>` + pds.map((d, i) => `
-              <div class="job-item" style="flex-wrap:wrap;">
-                <div style="flex:1 1 200px;">
-                  <div style="font-weight:700; color:var(--danger);">-${fmt(d.amount)}</div>
-                  <div class="job-meta" style="color:var(--text); font-size:0.82rem;">${d.snippet || 'Bank Alert'}</div>
-                  <div class="job-meta">${new Date(d.date).toLocaleString()}</div>
-                </div>
-                <select id="pdb_b_${i}" style="max-width:150px;">
-                  <option value="rent">Rent &amp; Bills</option>
-                  <option value="savings">Emergency &amp; Savings</option>
-                  <option value="family">Family &amp; Friends</option>
-                  <option value="enjoyment">Enjoyment</option>
-                </select>
-                <input type="text" id="pdb_n_${i}" placeholder="What was this for?" style="max-width:170px;" />
-                <button class="small primary" onclick="confirmDebit(${i})">Save</button>
-              </div>
-            `).join('')
-          : '<div class="muted">No pending withdrawals to label.</div>';
-      }
-
-      // Separate Credits & Debits with filters
+      // Separate Credits & Debits with Search Filters & 1-Tap Undo
       const cf = (document.getElementById('creditFilter')?.value || '').toLowerCase();
       const df = (document.getElementById('debitFilter')?.value || '').toLowerCase();
       const credits = state.transactions.filter(t => t.amount >= 0 && t.source.toLowerCase().includes(cf));
       const debits = state.transactions.filter(t => t.amount < 0 && t.source.toLowerCase().includes(df));
+
+      document.getElementById('creditsCount').textContent = `${credits.length} logged`;
       document.getElementById('creditsList').innerHTML = credits.length
-        ? credits.slice(0, 20).map(t => `
+        ? credits.slice(0, 30).map(t => `
             <div class="tx-item">
-              <span><strong>${t.source}</strong> <span class="muted">(${new Date(t.date).toLocaleDateString()})</span></span>
-              <span style="color:var(--accent); font-weight:700;">+${fmt(t.amount)}</span>
+              <div>
+                <strong>${t.source}</strong>
+                <div class="job-meta">${new Date(t.date).toLocaleString()}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="color:var(--accent); font-weight:700;">+${fmt(t.amount)}</span>
+                <button class="icon-btn" title="Undo / Delete" onclick="deleteTx('${t.id}')">✕</button>
+              </div>
             </div>
           `).join('')
         : '<div class="muted">No credits found.</div>';
+
       document.getElementById('debitsList').innerHTML = debits.length
-        ? debits.slice(0, 20).map(t => `
+        ? debits.slice(0, 30).map(t => `
             <div class="tx-item">
-              <span><strong>${t.source}</strong> <span class="muted">(${new Date(t.date).toLocaleDateString()})</span></span>
-              <span style="color:var(--danger); font-weight:700;">-${fmt(Math.abs(t.amount))}</span>
+              <div>
+                <strong>${t.source}</strong>
+                <div class="job-meta">${new Date(t.date).toLocaleString()}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="color:var(--danger); font-weight:700;">-${fmt(Math.abs(t.amount))}</span>
+                <button class="icon-btn" title="Undo / Delete" onclick="deleteTx('${t.id}')">✕</button>
+              </div>
             </div>
           `).join('')
         : '<div class="muted">No debits found.</div>';
+    }
+
+    // Set exact current cash balances (so user can put ₦44,201 directly into Bills/Survival today)
+    function openAdjustBalances() {
+      const p = document.getElementById('adjustBalancesPanel');
+      const showing = p.style.display === 'block';
+      p.style.display = showing ? 'none' : 'block';
+      if (!showing) {
+        document.getElementById('balanceInputs').innerHTML = state.buckets.map((b, i) => `
+          <div>
+            <div class="stat-label" style="margin-bottom:4px;">${b.name} (₦)</div>
+            <input type="number" id="bbal_${i}" value="${Math.round(b.balance)}" min="0" />
+          </div>
+        `).join('');
+      }
+    }
+
+    function saveExactBalances() {
+      state.buckets.forEach((b, i) => {
+        const v = parseFloat(document.getElementById(`bbal_${i}`).value);
+        if (!isNaN(v) && v >= 0) b.balance = v;
+      });
+      document.getElementById('adjustBalancesPanel').style.display = 'none';
+      save();
+      toast('Exact bucket balances updated!');
+    }
+
+    function saveRentGoal() {
+      const target = parseFloat(document.getElementById('rentTargetInp').value) || 600000;
+      const monthsLeft = Math.max(1, parseInt(document.getElementById('rentMonthsInp').value) || 4);
+      state.rentGoal = { target, monthsLeft };
+      document.getElementById('editRentPanel').style.display = 'none';
+      save();
+      toast('Rent target updated!');
+    }
+
+    function saveLoanGoal() {
+      const initial = parseFloat(document.getElementById('loanInitialInp').value) || 150000;
+      const remaining = Math.max(0, parseFloat(document.getElementById('loanRemainingInp').value) || 0);
+      state.loanGoal = { initial: Math.max(initial, remaining), remaining };
+      document.getElementById('editLoanPanel').style.display = 'none';
+      save();
+      toast('Loan tracker updated!');
     }
 
     function parseAlertAmount(text) {
@@ -577,30 +932,54 @@
       }
     }
 
-    function logIncome(overrideAmt, overrideSource) {
+    function applyIncomeToBuckets(amount, mode) {
+      const allocations = {};
+      if (!mode || mode === 'split') {
+        state.buckets.forEach(b => {
+          const add = (amount * b.pct) / 100;
+          b.balance += add;
+          allocations[b.id] = add;
+        });
+      } else {
+        const target = state.buckets.find(b => b.id === mode);
+        if (target) {
+          target.balance += amount;
+          allocations[target.id] = amount;
+        }
+      }
+      return allocations;
+    }
+
+    function logIncome(overrideAmt, overrideSource, overrideMode) {
       const alertText = document.getElementById('alertInput').value.trim();
       const manualAmt = parseFloat(document.getElementById('manualAmount').value) || 0;
       const amount = overrideAmt || manualAmt || parseAlertAmount(alertText);
       const source = overrideSource || document.getElementById('jobSelect').value;
+      const mode = overrideMode || document.getElementById('incomeTargetMode').value;
 
       if (!amount || amount <= 0) {
         toast('Enter an amount or paste a bank alert first');
         return;
       }
 
-      state.buckets.forEach(b => {
-        b.balance += (amount * b.pct) / 100;
+      const allocations = applyIncomeToBuckets(amount, mode);
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        source: mode === 'split' ? source : `${source} (→ ${mode})`,
+        amount,
+        allocations,
+        date: new Date().toISOString()
       });
-      state.transactions.unshift({ source, amount, date: new Date().toISOString() });
       document.getElementById('alertInput').value = '';
       document.getElementById('manualAmount').value = '';
       save();
-      toast(`Logged ${fmt(amount)} & auto-split!`);
+      sendNotify('NairaFlow Income Logged', `+${fmt(amount)} from ${source}`);
+      toast(mode === 'split' ? `Logged ${fmt(amount)} & auto-split!` : `Added ${fmt(amount)} to bucket!`);
     }
 
     function quickLogJob(idx) {
       const j = state.jobs[idx];
-      logIncome(j.expected, j.name);
+      logIncome(j.expected, j.name, 'split');
     }
 
     function toggleEditBuckets() {
@@ -630,6 +1009,169 @@
       toast('Split rules updated!');
     }
 
+    function logSpend() {
+      const bucketId = document.getElementById('spendBucket').value;
+      const amt = parseFloat(document.getElementById('spendAmount').value) || 0;
+      const note = document.getElementById('spendNote').value.trim() || 'Spend';
+      if (amt <= 0) { toast('Enter a valid amount'); return; }
+      const b = state.buckets.find(x => x.id === bucketId);
+      if (!b) return;
+
+      const deducted = Math.min(b.balance, amt);
+      b.balance = Math.max(0, b.balance - amt);
+      let loanReduced = 0;
+      if (bucketId === 'loan' && state.loanGoal) {
+        loanReduced = Math.min(state.loanGoal.remaining, amt);
+        state.loanGoal.remaining = Math.max(0, state.loanGoal.remaining - amt);
+      }
+
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        source: `${b.name}: ${note}`,
+        bucketId,
+        deducted,
+        loanReduced,
+        amount: -amt,
+        date: new Date().toISOString()
+      });
+      document.getElementById('spendAmount').value = '';
+      document.getElementById('spendNote').value = '';
+      save();
+      toast(`Logged -${fmt(amt)} from ${b.name}`);
+    }
+
+    // 1-Tap Undo / Delete any accidental Credit or Debit
+    function deleteTx(txId) {
+      const idx = state.transactions.findIndex(t => t.id === txId);
+      if (idx === -1) return;
+      const tx = state.transactions[idx];
+      if (tx.amount > 0 && tx.allocations) {
+        Object.entries(tx.allocations).forEach(([bid, val]) => {
+          const b = state.buckets.find(x => x.id === bid);
+          if (b) b.balance = Math.max(0, b.balance - val);
+        });
+      } else if (tx.amount < 0 && tx.bucketId) {
+        const b = state.buckets.find(x => x.id === tx.bucketId);
+        if (b) b.balance += (tx.deducted !== undefined ? tx.deducted : Math.abs(tx.amount));
+        if (tx.loanReduced && state.loanGoal) {
+          state.loanGoal.remaining += tx.loanReduced;
+        }
+      }
+      state.transactions.splice(idx, 1);
+      save();
+      toast('Undone & balance restored!');
+    }
+
+    // Gmail Sync with Self-Transfer Guard & Auto-Sync on Open
+    function saveGmailUrl() {
+      state.gmailUrl = document.getElementById('gmailUrlInput').value.trim();
+      save();
+      toast('Gmail Sync URL saved!');
+    }
+
+    async function syncGmail(silent) {
+      const inpVal = document.getElementById('gmailUrlInput')?.value?.trim();
+      const url = inpVal || (state.gmailUrl || '').trim();
+      if (!url) {
+        if (!silent) toast('Paste your Google Apps Script URL first');
+        return;
+      }
+      state.gmailUrl = url;
+      if (!silent) toast('Checking Gmail alerts...');
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const alerts = data.alerts || [];
+        state.syncedIds = state.syncedIds || [];
+        state.pendingCredits = state.pendingCredits || [];
+        state.pendingDebits = state.pendingDebits || [];
+        let newC = 0, newD = 0;
+        alerts.forEach(a => {
+          if (state.syncedIds.includes(a.id)) return;
+          state.syncedIds.push(a.id);
+          if (a.type === 'credit') {
+            state.pendingCredits.push(a);
+            newC++;
+          } else {
+            state.pendingDebits.push(a);
+            newD++;
+          }
+        });
+        state.lastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        save();
+        if (newC > 0 || newD > 0) {
+          const msg = `${newC} new credit(s), ${newD} withdrawal(s) to review`;
+          toast(msg);
+          sendNotify('NairaFlow Bank Sync', msg);
+        } else if (!silent) {
+          toast('All caught up — no new bank alerts');
+        }
+      } catch {
+        if (!silent) toast('Could not reach Gmail Sync URL');
+      }
+    }
+
+    function confirmCredit(idx, mode) {
+      const c = state.pendingCredits[idx];
+      if (!c) return;
+      const allocations = applyIncomeToBuckets(c.amount, mode);
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        source: mode === 'split' ? `Salary/Credit: ${c.snippet}` : `Survival Top-up: ${c.snippet}`,
+        amount: c.amount,
+        allocations,
+        date: c.date
+      });
+      state.pendingCredits.splice(idx, 1);
+      save();
+      toast(mode === 'split' ? `Split +${fmt(c.amount)} across buckets!` : `Added +${fmt(c.amount)} to Bills & Survival!`);
+    }
+
+    function skipCredit(idx) {
+      state.pendingCredits.splice(idx, 1);
+      save();
+      toast('Ignored self-transfer credit');
+    }
+
+    function confirmDebit(idx) {
+      const d = state.pendingDebits[idx];
+      if (!d) return;
+      const bucketId = document.getElementById(`pdb_b_${idx}`).value;
+      const note = document.getElementById(`pdb_n_${idx}`).value.trim() || d.snippet || 'Withdrawal';
+      const b = state.buckets.find(x => x.id === bucketId);
+      const deducted = b ? Math.min(b.balance, d.amount) : 0;
+      if (b) b.balance = Math.max(0, b.balance - d.amount);
+      let loanReduced = 0;
+      if (bucketId === 'loan' && state.loanGoal) {
+        loanReduced = Math.min(state.loanGoal.remaining, d.amount);
+        state.loanGoal.remaining = Math.max(0, state.loanGoal.remaining - d.amount);
+      }
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        source: `${b ? b.name : 'Spend'}: ${note}`,
+        bucketId,
+        deducted,
+        loanReduced,
+        amount: -d.amount,
+        date: d.date
+      });
+      state.pendingDebits.splice(idx, 1);
+      save();
+      toast(`Logged -${fmt(d.amount)} (${b ? b.name : 'Spend'})`);
+    }
+
+    function skipDebit(idx) {
+      state.pendingDebits.splice(idx, 1);
+      save();
+      toast('Ignored self-transfer withdrawal');
+    }
+
+    // Math-Driven Smart Financial Advisor
+    function quickAsk(q) {
+      document.getElementById('chatInput').value = q;
+      sendChat();
+    }
+
     function sendChat() {
       const inp = document.getElementById('chatInput');
       const text = inp.value.trim();
@@ -638,24 +1180,51 @@
       state.chat.push({ role: 'user', text });
       state.notes.push(text);
 
-      // Context-aware advisor response
-      const total = state.buckets.reduce((s, b) => s + b.balance, 0);
-      const rent = state.buckets.find(b => b.id === 'rent')?.balance || 0;
-      const sav = state.buckets.find(b => b.id === 'savings')?.balance || 0;
-      const fam = state.buckets.find(b => b.id === 'family')?.balance || 0;
-      const enj = state.buckets.find(b => b.id === 'enjoyment')?.balance || 0;
+      const getB = id => state.buckets.find(b => b.id === id)?.balance || 0;
+      const rent = getB('rent');
+      const bills = getB('bills');
+      const sav = getB('savings');
+      const loanPot = getB('loan');
+      const dataB = getB('data');
+      const fam = getB('family');
+      const enj = getB('enjoyment');
+
+      const safeTotal = bills + dataB + fam + enj;
+      const lockedTotal = rent + sav + loanPot;
+      const expectedMonthly = state.jobs.reduce((s, j) => s + (Number(j.expected) || 0), 0);
+      const rg = state.rentGoal || { target: 600000, monthsLeft: 4 };
+      const rentShortfall = Math.max(0, rg.target - rent);
+      const rentMonthlyNeed = rg.monthsLeft > 0 ? rentShortfall / rg.monthsLeft : rentShortfall;
+      const loanRem = state.loanGoal?.remaining ?? 150000;
 
       const lower = text.toLowerCase();
+      const numMatch = text.replace(/,/g, '').match(/(\d{3,})/);
+      const askedAmt = numMatch ? parseFloat(numMatch[1]) : 0;
+
       let reply = '';
 
-      if (lower.includes('family') || lower.includes('friend')) {
-        reply = `Got it—I've noted your family/friends goal. Right now your Family & Friends bucket has ${fmt(fam)}. Since your 3 jobs pay at different times, try capping unplanned requests to what's already in that bucket so your Rent (${fmt(rent)}) stays untouched.`;
-      } else if (lower.includes('save') || lower.includes('saving') || lower.includes('goal')) {
-        reply = `Makes total sense. You currently have ${fmt(sav)} in Emergency & Savings out of ${fmt(total)} total. Because you have 3 separate paydays, treating your mid-month & freelance paydays as "savings boosters" (even +5%) will grow that faster without squeezing your main bills.`;
-      } else if (lower.includes('enjoy') || lower.includes('spend') || lower.includes('flex')) {
-        reply = `You have ${fmt(enj)} in your Enjoyment bucket right now—guilt-free money! As long as you spend within that bucket, your Rent & Bills (${fmt(rent)}) and Savings (${fmt(sav)}) are 100% protected.`;
+      if ((lower.includes('can i') || lower.includes('afford') || lower.includes('spend') || lower.includes('buy') || lower.includes('outing')) && askedAmt > 0 && !lower.includes('rent')) {
+        if (askedAmt <= enj) {
+          reply = `✅ Yes, you can afford ${fmt(askedAmt)}! Your Enjoyment bucket has ${fmt(enj)}, leaving ${fmt(enj - askedAmt)} for fun without touching your Survival cash (${fmt(bills)}) or Rent (${fmt(rent)}).`;
+        } else if (askedAmt <= safeTotal) {
+          reply = `⚠️ Careful: ${fmt(askedAmt)} is more than your Enjoyment bucket (${fmt(enj)}). Taking it from your Safe-to-Spend cash (${fmt(safeTotal)}) drops your 21-day survival limit from ${fmt(safeTotal / 21)}/day down to ${fmt((safeTotal - askedAmt) / 21)}/day. Because your paydays can be uncertain, only spend this if it's an essential bill!`;
+        } else {
+          reply = `🛑 Don't do it right now. ${fmt(askedAmt)} exceeds your entire Safe-to-Spend cash (${fmt(safeTotal)}). Dipping into ALAT/Access locked funds would delay your ₦600k Rent goal.`;
+        }
+      } else if (lower.includes('stretch') || lower.includes('last') || lower.includes('survive') || lower.includes('uncertain') || lower.includes('until payday') || lower.includes('44')) {
+        const base = safeTotal > 0 ? safeTotal : 44201;
+        reply = `📅 Survival Plan (${fmt(base)} Safe-to-Spend):\n• To last 14 days: spend max ${fmt(base / 14)}/day\n• To last 21 days (if payday delays): spend max ${fmt(base / 21)}/day\n• To last 30 full days: spend max ${fmt(base / 30)}/day\n\nRule: Only keep ~7 days of spending cash (${fmt((base / 21) * 7)}) on OPay at a time and leave the rest untouched in Access/ALAT so OPay impulse transfers don't drain you!`;
+      } else if (lower.includes('rent') || lower.includes('600')) {
+        const rentPctSplit = state.buckets.find(b => b.id === 'rent')?.pct || 26;
+        const projectedMonthlyRent = (expectedMonthly * rentPctSplit) / 100;
+        reply = `🏠 ₦600k Rent Plan (${rg.monthsLeft} months left):\n• Saved so far: ${fmt(rent)} (${fmt(rentShortfall)} still needed)\n• Required pace: ${fmt(rentMonthlyNeed)}/month\n• At your ${rentPctSplit}% Rent split across ${fmt(expectedMonthly)} total salaries, you'll put away ~${fmt(projectedMonthlyRent)}/month—hitting ${fmt(projectedMonthlyRent * rg.monthsLeft)} in ${rg.monthsLeft} months!\n• Tip: The moment a salary hits Access or ALAT, leave the ${rentPctSplit}% Rent share out of OPay completely.`;
+      } else if (lower.includes('loan') || lower.includes('debt') || lower.includes('150')) {
+        const loanPct = state.buckets.find(b => b.id === 'loan')?.pct || 14;
+        const moLoan = (expectedMonthly * loanPct) / 100;
+        const mosToClear = moLoan > 0 ? (loanRem / moLoan).toFixed(1) : '?';
+        reply = `📉 Loan Payoff Plan:\n• Remaining debt: ${fmt(loanRem)} (Ready in Loan bucket: ${fmt(loanPot)})\n• At ${loanPct}% split (~${fmt(moLoan)}/month), you clear this loan completely in ~${mosToClear} months—and after that, redirect that ${loanPct}% straight into Rent & Emergency savings!`;
       } else {
-        reply = `Noted! Based on your current balances (${fmt(total)} total: Rent ${fmt(rent)}, Savings ${fmt(sav)}, Family ${fmt(fam)}, Enjoyment ${fmt(enj)}), you're in a solid position to keep your buckets separate. Log your next payday above and I'll auto-split it for you.`;
+        reply = `📊 Honest Snapshot Right Now:\n• Safe to Spend (OPay/Daily): ${fmt(safeTotal)} (~${fmt(safeTotal / 21)}/day over 21 days)\n• Enjoyment Cap Left: ${fmt(enj)}\n• Locked (Rent + Buffer + Loan): ${fmt(lockedTotal)}\n• Rent Goal: ${fmt(rent)} / ${fmt(rg.target)} (need ${fmt(rentMonthlyNeed)}/mo over ${rg.monthsLeft} mos)\n• Loan Remaining: ${fmt(loanRem)}\n\nWhenever a salary lands in Access or ALAT, keep your Locked money there and only move your weekly Survival/Enjoyment allowance to OPay.`;
       }
 
       state.chat.push({ role: 'ai', text: reply });
@@ -670,7 +1239,7 @@
         document.getElementById('jobInputs').innerHTML = state.jobs.map((j, i) => `
           <div class="row">
             <input type="text" id="jname_${i}" value="${j.name}" placeholder="Job name" />
-            <input type="number" id="jday_${i}" value="${j.day}" min="1" max="31" placeholder="Day" style="max-width:70px;" />
+            <input type="number" id="jday_${i}" value="${j.day}" min="1" max="31" placeholder="Day" style="max-width:80px;" />
             <input type="number" id="jexp_${i}" value="${j.expected}" placeholder="Amount" />
           </div>
         `).join('');
@@ -688,79 +1257,6 @@
       toast('Jobs updated!');
     }
 
-    function logSpend() {
-      const bucketId = document.getElementById('spendBucket').value;
-      const amt = parseFloat(document.getElementById('spendAmount').value) || 0;
-      const note = document.getElementById('spendNote').value.trim() || 'Spend';
-      if (amt <= 0) { toast('Enter a valid amount'); return; }
-      const b = state.buckets.find(x => x.id === bucketId);
-      if (!b) return;
-      b.balance = Math.max(0, b.balance - amt);
-      state.transactions.unshift({ source: `${b.name}: ${note}`, amount: -amt, date: new Date().toISOString() });
-      document.getElementById('spendAmount').value = '';
-      document.getElementById('spendNote').value = '';
-      save();
-      toast(`Logged -${fmt(amt)} from ${b.name}`);
-    }
-
-    function saveGoal() {
-      const name = document.getElementById('goalNameInput').value.trim() || 'Emergency Fund';
-      const target = parseFloat(document.getElementById('goalTargetInput').value) || 500000;
-      state.goal = { name, target };
-      save();
-      toast('Savings goal updated!');
-    }
-
-    function saveGmailUrl() {
-      state.gmailUrl = document.getElementById('gmailUrlInput').value.trim();
-      save();
-      toast('Gmail Sync URL saved!');
-    }
-
-    async function syncGmail() {
-      const url = (document.getElementById('gmailUrlInput').value || state.gmailUrl || '').trim();
-      if (!url) { toast('Paste your Google Apps Script URL first'); return; }
-      state.gmailUrl = url;
-      toast('Syncing Gmail alerts...');
-      try {
-        const res = await fetch(url);
-        const data = await res.json();
-        const alerts = data.alerts || [];
-        state.syncedIds = state.syncedIds || [];
-        state.pendingDebits = state.pendingDebits || [];
-        let credits = 0, debits = 0;
-        alerts.forEach(a => {
-          if (state.syncedIds.includes(a.id)) return;
-          state.syncedIds.push(a.id);
-          if (a.type === 'credit') {
-            state.buckets.forEach(b => b.balance += (a.amount * b.pct) / 100);
-            state.transactions.unshift({ source: `Gmail Credit: ${a.snippet}`, amount: a.amount, date: a.date });
-            credits++;
-          } else {
-            state.pendingDebits.push(a);
-            debits++;
-          }
-        });
-        save();
-        toast(`Synced: ${credits} credit(s), ${debits} withdrawal(s)`);
-      } catch {
-        toast('Could not reach Gmail Sync URL');
-      }
-    }
-
-    function confirmDebit(idx) {
-      const d = state.pendingDebits[idx];
-      if (!d) return;
-      const bucketId = document.getElementById(`pdb_b_${idx}`).value;
-      const note = document.getElementById(`pdb_n_${idx}`).value.trim() || d.snippet || 'Withdrawal';
-      const b = state.buckets.find(x => x.id === bucketId);
-      if (b) b.balance = Math.max(0, b.balance - d.amount);
-      state.transactions.unshift({ source: `${b ? b.name : 'Spend'}: ${note}`, amount: -d.amount, date: d.date });
-      state.pendingDebits.splice(idx, 1);
-      save();
-      toast(`Logged -${fmt(d.amount)} (${note})`);
-    }
-
     function exportData() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -775,7 +1271,8 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          state = JSON.parse(reader.result);
+          localStorage.setItem('nairaflow_v1', reader.result);
+          state = loadAndMigrateState();
           save();
           toast('Backup restored!');
         } catch {
@@ -783,12 +1280,6 @@
         }
       };
       reader.readAsText(file);
-    }
-
-    function skipDebit(idx) {
-      state.pendingDebits.splice(idx, 1);
-      save();
-      toast('Skipped');
     }
 
     function askReset() {
@@ -800,16 +1291,28 @@
     }
 
     function confirmReset() {
+      // Preserve Gmail Sync URL, synced IDs, and custom Job settings so user doesn't have to re-setup!
+      const savedUrl = state.gmailUrl || '';
+      const savedSynced = state.syncedIds || [];
+      const savedJobs = state.jobs || structuredClone(DEFAULT_STATE.jobs);
       state = structuredClone(DEFAULT_STATE);
+      state.gmailUrl = savedUrl;
+      state.syncedIds = savedSynced;
+      state.jobs = savedJobs;
       closeReset();
       save();
-      toast('Reset complete');
+      toast('Balances reset (Gmail link & jobs kept safe)');
     }
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
+
     render();
+    // Quietly auto-sync Gmail alerts whenever you open the app!
+    if (state.gmailUrl) {
+      syncGmail(true);
+    }
   </script>
 </body>
 </html>
