@@ -552,6 +552,7 @@
       <div class="card-title">
         <span>🧠 Smart NairaFlow Advisor <span class="tip-btn" onclick="showTip('advisor')">?</span></span>
         <div style="display:flex; gap:6px; align-items:center;">
+          <button class="small" onclick="clearChat()">Clear</button>
           <button class="small" onclick="togglePanel('geminiKeyPanel')">⚙️ Gemini Key</button>
           <span class="pill" id="aiModePill">Live Math</span>
         </div>
@@ -1661,6 +1662,13 @@
       rec.start();
     }
 
+    function clearChat() {
+      haptic(10);
+      state.chat = [{ role: 'ai', text: 'Chat cleared. Ask me anything about your NairaFlow finances!' }];
+      save();
+      toast('Chat cleared');
+    }
+
     // Math-Driven Smart Financial Advisor (+ Gemini AI when key is set)
     function quickAsk(q) {
       document.getElementById('chatInput').value = q;
@@ -1695,6 +1703,11 @@
             })
           });
           const data = await res.json();
+          if (data?.error) {
+            state.chat.push({ role: 'ai', text: `⚠️ Gemini API error: ${data.error.message || 'Check your API key'}` });
+            save();
+            return;
+          }
           let aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (aiText) {
             const jsonMatch = aiText.match(/\{[\s\S]*"action"[\s\S]*\}/);
@@ -1718,7 +1731,11 @@
             save();
             return;
           }
-        } catch {}
+        } catch (err) {
+          state.chat.push({ role: 'ai', text: '⚠️ Could not reach Gemini (check internet or API key).' });
+          save();
+          return;
+        }
       }
 
       const getB = id => state.buckets.find(b => b.id === id)?.balance || 0;
