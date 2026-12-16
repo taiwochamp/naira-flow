@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NairaFlow — 3-Job Finance & AI Advisor</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
       --bg: #0b0f14;
@@ -238,8 +239,13 @@
     <section class="grid-2">
       <div class="card">
         <div class="card-title"><span>1-Tap Payday &amp; Bank Alert Parser</span></div>
-        <p class="muted" style="margin-bottom:10px;">Paste a bank credit alert (GTB, OPay, Kuda, Access, etc.) or enter an amount manually:</p>
-        <textarea id="alertInput" rows="3" placeholder="e.g. Acct: 0123*** Credited with NGN 150,000.00 from Job 1..."></textarea>
+        <p class="muted" style="margin-bottom:10px;">Paste a bank credit alert, upload a screenshot, or enter an amount:</p>
+        <textarea id="alertInput" rows="3" placeholder="e.g. Acct: 0123*** Credited with NGN 255,000.00 from Job 1..."></textarea>
+        <div style="margin-top:8px; display:flex; gap:8px; align-items:center;">
+          <button class="small" onclick="document.getElementById('alertImgInput').click()">📷 Upload Alert Screenshot</button>
+          <input type="file" id="alertImgInput" accept="image/*" style="display:none" onchange="handleAlertImage(event)" />
+          <span class="muted" id="ocrStatus"></span>
+        </div>
         <div class="row" style="margin-top:10px;">
           <input type="number" id="manualAmount" placeholder="Or type amount (₦)" />
           <select id="jobSelect">
@@ -295,9 +301,9 @@
         { id: 'enjoyment', name: 'Enjoyment', pct: 15, balance: 0, color: '#ec4899' }
       ],
       jobs: [
-        { name: 'Job 1 (Main)', day: 25, expected: 200000 },
-        { name: 'Job 2 (Mid-Month)', day: 15, expected: 120000 },
-        { name: 'Job 3 (Freelance)', day: 5, expected: 80000 }
+        { name: 'Job 1 (Main)', day: 25, expected: 255000 },
+        { name: 'Job 2 (Mid-Month)', day: 15, expected: 275000 },
+        { name: 'Job 3 (Freelance)', day: 5, expected: 100000 }
       ],
       transactions: [],
       notes: [],
@@ -394,6 +400,28 @@
       const m = text.match(/(?:NGN|₦|N)\s*([\d,]+(?:\.\d{1,2})?)/i) || text.match(/([\d,]{4,}(?:\.\d{1,2})?)/);
       if (!m) return 0;
       return parseFloat(m[1].replace(/,/g, '')) || 0;
+    }
+
+    async function handleAlertImage(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const status = document.getElementById('ocrStatus');
+      status.textContent = 'Reading image...';
+      try {
+        const { data: { text } } = await Tesseract.recognize(file, 'eng');
+        document.getElementById('alertInput').value = text.trim();
+        const amt = parseAlertAmount(text);
+        if (amt > 0) {
+          document.getElementById('manualAmount').value = amt;
+          status.textContent = `Detected ${fmt(amt)}!`;
+          toast(`Detected ${fmt(amt)} from image`);
+        } else {
+          status.textContent = 'Text read—check amount';
+        }
+      } catch {
+        status.textContent = 'Could not read image';
+        toast('OCR failed, please type amount');
+      }
     }
 
     function logIncome(overrideAmt, overrideSource) {
