@@ -1,0 +1,18 @@
+{
+  "name": "NairaFlow — 3-Job Finance & AI Advisor",
+  "short_name": "NairaFlow",
+  "description": "3-Job Naira finance tracker, auto-split buckets, and AI advisor.",
+  "start_url": "/naira-flow/",
+  "scope": "/naira-flow/",
+  "display": "standalone",
+  "background_color": "#0b0f14",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2489/2489756.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
