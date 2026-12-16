@@ -48,19 +48,48 @@ function scanBankAlerts() {
       const amount = parseFloat(match[1].replace(/,/g, '')) || 0;
       if (amount > 0) {
         const isDebit = /\b(debit|debited|dr|withdrawal|withdraw|sent|transfer to|your transfer of|paid|outflow|purchase)\b/i.test(body);
+        const snippet = msg.getSubject().slice(0, 80);
         existing.unshift({
           id: msg.getId(),
           type: isDebit ? 'debit' : 'credit',
           amount: amount,
           date: msg.getDate().toISOString(),
-          snippet: msg.getSubject().slice(0, 80)
+          snippet: snippet
         });
+
+        try {
+          UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPIC, {
+            method: 'post',
+            contentType: 'text/plain; charset=utf-8',
+            payload: (isDebit ? 'Debit: -NGN ' : 'Credit: +NGN ') + amount.toLocaleString() + ' | ' + snippet + ' (Tap to log in NairaFlow)',
+            headers: {
+              'Title': isDebit ? 'NairaFlow: New Withdrawal' : 'NairaFlow: Money In!',
+              'Priority': 'high',
+              'Tags': isDebit ? 'money_with_wings' : 'moneybag',
+              'Click': 'https://taiwochamp.github.io/naira-flow/'
+            }
+          });
+        } catch (e) {}
       }
     }
     t.addLabel(label);
   });
 
   props.setProperty('alerts', JSON.stringify(existing.slice(0, 50)));
+}
+
+function testNtfy() {
+  UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPIC, {
+    method: 'post',
+    contentType: 'text/plain; charset=utf-8',
+    payload: 'Your 24/7 NairaFlow bank alert push notifications are live! Tap to open NairaFlow.',
+    headers: {
+      'Title': 'NairaFlow Connected!',
+      'Priority': 'high',
+      'Tags': 'white_check_mark',
+      'Click': 'https://taiwochamp.github.io/naira-flow/'
+    }
+  });
 }
 
 function doGet() {
