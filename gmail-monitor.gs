@@ -24,7 +24,7 @@ function scanBankAlerts() {
   const startTime = props.getProperty('startTime') || String(Math.floor(Date.now() / 1000));
 
   // Strict query: must be after startTime, not promotions/social, and look like a real bank alert
-  const query = `after:${startTime} -category:promotions -category:social -label:${LABEL_NAME} (NGN OR ₦) ("credit" OR "debit" OR "acct" OR "balance" OR "transaction" OR "transfer")`;
+  const query = `after:${startTime} -category:promotions -category:social -label:${LABEL_NAME} (NGN OR ₦) ("credit" OR "debit" OR "acct" OR "balance" OR "transaction" OR "transfer" OR "alat" OR "wema" OR "opay" OR "access" OR "moniepoint")`;
   const threads = GmailApp.search(query, 0, 20);
   const existing = JSON.parse(props.getProperty('alerts') || '[]');
 
@@ -37,10 +37,10 @@ function scanBankAlerts() {
     }
 
     const plain = msg.getPlainBody() || msg.getBody().replace(/<[^>]+>/g, ' ');
-    const body = (msg.getSubject() + ' ' + plain).replace(/\s+/g, ' ').slice(0, 2000);
+    const body = (msg.getFrom() + ' ' + msg.getSubject() + ' ' + plain).replace(/\s+/g, ' ').slice(0, 2000);
 
-    // Must match real bank alert structure + Naira amount
-    const isBankAlert = /(acct|account|avail\.?\s*bal|available\s*balance|tran\s*amt|credit\s*alert|debit\s*alert|transaction\s*alert|transaction\s*no|transfer\s*details|your\s+transfer\s+of|you\s+received|you\s+sent)/i.test(body);
+    // Must match real bank alert structure or one of your 4 banks + Naira amount
+    const isBankAlert = /(acct|account|avail\.?\s*bal|available\s*balance|tran\s*amt|credit\s*alert|debit\s*alert|transaction\s*alert|transaction\s*no|transfer\s*details|your\s+transfer\s+of|you\s+received|you\s+sent|alat|wema|opay|access\s*bank|moniepoint)/i.test(body);
     const match = body.match(/(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)/i);
 
     if (isBankAlert && match) {
