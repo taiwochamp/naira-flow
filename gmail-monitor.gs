@@ -10,8 +10,8 @@ function setup() {
   if (!GmailApp.getUserLabelByName(LABEL_NAME)) {
     GmailApp.createLabel(LABEL_NAME);
   }
-  // Run every 15 minutes
-  ScriptApp.newTrigger('scanBankAlerts').timeBased().everyMinutes(15).create();
+  // Run every 1 minute
+  ScriptApp.newTrigger('scanBankAlerts').timeBased().everyMinutes(1).create();
 }
 
 function scanBankAlerts() {
