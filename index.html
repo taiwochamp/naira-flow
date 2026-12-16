@@ -343,6 +343,7 @@
         <div class="card-title">
           <span style="color:var(--accent);">Credits (Income)</span>
         </div>
+        <input type="text" id="creditFilter" placeholder="Filter credits (e.g. Job 1, OPay)..." oninput="render()" style="margin-bottom:8px;" />
         <div class="tx-list" id="creditsList"></div>
       </div>
       <div class="card">
@@ -350,6 +351,7 @@
           <span style="color:var(--danger);">Debits (Spending)</span>
           <button class="small" onclick="askReset()">Reset App</button>
         </div>
+        <input type="text" id="debitFilter" placeholder="Filter debits (e.g. Rent, Data, Mom)..." oninput="render()" style="margin-bottom:8px;" />
         <div class="tx-list" id="debitsList"></div>
       </div>
     </section>
@@ -438,7 +440,7 @@
       const now = new Date();
       const monthTx = state.transactions.filter(t => {
         const d = new Date(t.date);
-        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        return t.amount > 0 && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
       });
       document.getElementById('monthIncome').textContent = fmt(monthTx.reduce((s, t) => s + t.amount, 0));
 
