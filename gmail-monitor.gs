@@ -24,9 +24,9 @@ function scanBankAlerts() {
   const props = PropertiesService.getScriptProperties();
   const startTime = props.getProperty('startTime') || String(Math.floor(Date.now() / 1000));
 
-  // Strict query: must be after startTime, not promotions/social, and look like a real bank alert
-  const query = `after:${startTime} -category:promotions -category:social -label:${LABEL_NAME} (NGN OR ₦) ("credit" OR "debit" OR "acct" OR "balance" OR "transaction" OR "transfer" OR "alat" OR "wema" OR "opay" OR "access" OR "moniepoint")`;
-  const threads = GmailApp.search(query, 0, 20);
+  // Reliable search: last 24h, not yet logged (exact startTime & bank filtering happens in JS below)
+  const query = `newer_than:1d -label:${LABEL_NAME}`;
+  const threads = GmailApp.search(query, 0, 30);
   const existing = JSON.parse(props.getProperty('alerts') || '[]');
 
   threads.forEach(t => {
