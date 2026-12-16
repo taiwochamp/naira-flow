@@ -525,16 +525,27 @@
           : '<div class="muted">No pending withdrawals to label.</div>';
       }
 
-      // Transactions
-      const tl = document.getElementById('txList');
-      tl.innerHTML = state.transactions.length
-        ? state.transactions.slice(0, 15).map(t => `
+      // Separate Credits & Debits with filters
+      const cf = (document.getElementById('creditFilter')?.value || '').toLowerCase();
+      const df = (document.getElementById('debitFilter')?.value || '').toLowerCase();
+      const credits = state.transactions.filter(t => t.amount >= 0 && t.source.toLowerCase().includes(cf));
+      const debits = state.transactions.filter(t => t.amount < 0 && t.source.toLowerCase().includes(df));
+      document.getElementById('creditsList').innerHTML = credits.length
+        ? credits.slice(0, 20).map(t => `
             <div class="tx-item">
               <span><strong>${t.source}</strong> <span class="muted">(${new Date(t.date).toLocaleDateString()})</span></span>
-              <span style="color:${t.amount >= 0 ? 'var(--accent)' : 'var(--danger)'}; font-weight:700;">${t.amount >= 0 ? '+' : '-'}${fmt(Math.abs(t.amount))}</span>
+              <span style="color:var(--accent); font-weight:700;">+${fmt(t.amount)}</span>
             </div>
           `).join('')
-        : '<div class="muted">No paydays logged yet. Paste a bank alert or tap + Log on a job.</div>';
+        : '<div class="muted">No credits found.</div>';
+      document.getElementById('debitsList').innerHTML = debits.length
+        ? debits.slice(0, 20).map(t => `
+            <div class="tx-item">
+              <span><strong>${t.source}</strong> <span class="muted">(${new Date(t.date).toLocaleDateString()})</span></span>
+              <span style="color:var(--danger); font-weight:700;">-${fmt(Math.abs(t.amount))}</span>
+            </div>
+          `).join('')
+        : '<div class="muted">No debits found.</div>';
     }
 
     function parseAlertAmount(text) {
