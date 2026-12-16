@@ -1741,12 +1741,12 @@
 
     function closeCloudModal() { document.getElementById('cloudModal').style.display = 'none'; }
 
-    async function cloudSave() {
+    async function cloudSave(silent) {
       const token = document.getElementById('ghTokenInp').value.trim() || state.ghToken;
-      if (!token) { toast('Paste a GitHub token with gist scope first'); return; }
+      if (!token) { if (!silent) toast('Paste a GitHub token with gist scope first'); return; }
       state.ghToken = token;
       const st = document.getElementById('cloudStatus');
-      st.textContent = 'Saving to Secret Gist...';
+      if (!silent) st.textContent = 'Saving to Secret Gist...';
       try {
         const url = state.gistId ? `https://api.github.com/gists/${state.gistId}` : 'https://api.github.com/gists';
         const method = state.gistId ? 'PATCH' : 'POST';
@@ -1762,14 +1762,14 @@
         const data = await res.json();
         if (data.id) {
           state.gistId = data.id;
-          save();
-          st.textContent = `✅ Saved to Cloud! (${new Date().toLocaleTimeString()})`;
-          toast('☁️ Saved to Secret GitHub Gist!');
-        } else {
+          localStorage.setItem('nairaflow_v1', JSON.stringify(state));
+          st.textContent = `✅ Auto-saved to Cloud! (${new Date().toLocaleTimeString()})`;
+          if (!silent) toast('☁️ Saved to Secret GitHub Gist!');
+        } else if (!silent) {
           st.textContent = `⚠️ ${data.message || 'Save failed'}`;
         }
       } catch {
-        st.textContent = '⚠️ Network error saving to GitHub';
+        if (!silent) st.textContent = '⚠️ Network error saving to GitHub';
       }
     }
 
@@ -2027,5 +2027,8 @@
       syncGmail(true);
     }
   </script>
+</body>
+</html>
+</script>
 </body>
 </html>
