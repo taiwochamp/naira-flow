@@ -170,3 +170,82 @@ function doGet(e) {
   return ContentService.createTextOutput(JSON.stringify(scanError ? { alerts, scanError } : { alerts }))
     .setMimeType(ContentService.MimeType.JSON);
 }
+
+function hashAlertText(str) {
+  let hash = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+function doPost(e) {
+  let payload = {};
+  const rawBody = e && e.postData && e.postData.contents ? String(e.postData.contents) : '';
+  if (rawBody) {
+    try {
+      const parsed = JSON.parse(rawBody);
+      if (parsed && typeof parsed === 'object') payload = parsed;
+    } catch (err) {
+      payload = { text: rawBody };
+    }
+  }
+
+  const key = (e && e.parameter && e.parameter.key) || payload.key || '';
+  if (!SYNC_KEY || key !== SYNC_KEY) {
+    return ContentService.createTextOutput(JSON.stringify({ error: 'Unauthorized: Configure SYNC_KEY in script and pass ?key=...' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  const title = String(payload.title || (e && e.parameter && e.parameter.title) || '').trim();
+  const text = String(payload.text || payload.body || (e && e.parameter && e.parameter.text) || '').trim();
+  const from = String(payload.from || (e && e.parameter && e.parameter.from) || title || 'Gmail Notification').trim();
+  const combined = `${title}\n${text}`.trim();
+
+  if (!combined) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, added: false, reason: 'empty_payload' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  const bucket5Min = Math.floor(Date.now() / (5 * 60 * 1000));
+  const dedupId = 'push_' + bucket5Min + '_' + hashAlertText(`${title}|${text.slice(0, 160)}`);
+  const nowIso = new Date().toISOString();
+
+  const alert = parseAlertMessage(dedupId, from, title || 'Bank Alert', combined, nowIso, 0);
+  if (!alert) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, added: false, reason: 'ignored_or_unrecognized' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  const props = PropertiesService.getScriptProperties();
+  const existing = safeJsonParse(props.getProperty('alerts'), []);
+  const processed = safeJsonParse(props.getProperty('processedMsgIds'), []);
+
+  if (processed.includes(dedupId) || existing.some(a => a && a.id === dedupId)) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, added: false, reason: 'duplicate', alert }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  const merged = [alert, ...existing].slice(0, 50);
+  const nextProcessed = [dedupId, ...processed].slice(0, 300);
+  props.setProperty('alerts', JSON.stringify(merged));
+  props.setProperty('processedMsgIds', JSON.stringify(nextProcessed));
+
+  if (NTFY_TOPIC && typeof UrlFetchApp !== 'undefined') {
+    try {
+      UrlFetchApp.fetch(`https://ntfy.sh/${NTFY_TOPIC}`, {
+        method: 'post',
+        payload: 'New bank alert. Open NairaFlow to review.',
+        headers: {
+          'Title': 'NairaFlow Alert',
+          'Priority': 'high',
+          'Tags': 'bank,moneybag'
+        }
+      });
+    } catch (err) {}
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, added: true, alert }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
