@@ -8,12 +8,10 @@ const NTFY_TOPIC = 'nairaflow-taiwo-9921';
 const SYNC_KEY = '';
 
 function setup() {
-  if (!GmailApp.getUserLabelByName(LABEL_NAME)) {
-    GmailApp.createLabel(LABEL_NAME);
-  }
   const props = PropertiesService.getScriptProperties();
   // Only track emails arriving AFTER setup() is run
   props.setProperty('startTime', String(Math.floor(Date.now() / 1000)));
+  props.setProperty('lastScanMs', String(Date.now()));
   props.setProperty('alerts', '[]');
   props.setProperty('processedMsgIds', '[]');
 
