@@ -1311,6 +1311,7 @@
 
     function saveAllSettings() {
       haptic(16);
+      localStorage.setItem('nairaflow_pre_restore', localStorage.getItem('nairaflow_v1') || '');
       state.survivalMode = document.getElementById('setSurvivalMode').value === 'on';
       state.survivalDays = Math.max(1, parseInt(document.getElementById('setSurvivalDays').value) || 21);
       state.survivalTargetDate = document.getElementById('setSurvivalDate').value || '';
@@ -1330,7 +1331,7 @@
       state.ntfyTopic = document.getElementById('ntfyTopicInput').value.trim();
       closeSettingsModal();
       save();
-      toast('✅ All settings saved!');
+      toast('✅ Settings saved! (Previous snapshot kept in Cloud & Data)');
     }
 
     function switchLogMode(mode) {
