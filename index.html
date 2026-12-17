@@ -475,48 +475,22 @@
         <div id="survivalBody"></div>
       </section>
 
-    <!-- Priority Goals: Rent Countdown (600k in 4 mos) & Loan Payoff (150k -> 0) -->
+    <!-- Priority Goals: Rent Countdown & Loan Payoff -->
     <section class="grid-2">
       <div class="card">
         <div class="card-title">
           <span>🏠 Priority #1: Rent Target <span class="tip-btn" onclick="showTip('rent')">?</span></span>
-          <button class="small" onclick="togglePanel('editRentPanel')">Edit Target</button>
+          <button class="small" onclick="openSettingsModal('pace')">Edit in Settings</button>
         </div>
         <div id="rentProgressBox"></div>
-        <div id="editRentPanel" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
-          <div class="row" style="margin-bottom:8px;">
-            <div>
-              <div class="stat-label" style="margin-bottom:3px;">Rent Target (₦)</div>
-              <input type="number" id="rentTargetInp" placeholder="600000" />
-            </div>
-            <div>
-              <div class="stat-label" style="margin-bottom:3px;">Months Left</div>
-              <input type="number" id="rentMonthsInp" min="1" max="24" placeholder="4" />
-            </div>
-          </div>
-          <button class="small primary" onclick="saveRentGoal()">Save Rent Plan</button>
-        </div>
       </div>
 
       <div class="card">
         <div class="card-title">
           <span>📉 Loan Payoff Tracker <span class="tip-btn" onclick="showTip('loan')">?</span></span>
-          <button class="small" onclick="togglePanel('editLoanPanel')">Edit Debt</button>
+          <button class="small" onclick="openSettingsModal('pace')">Edit in Settings</button>
         </div>
         <div id="loanProgressBox"></div>
-        <div id="editLoanPanel" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
-          <div class="row" style="margin-bottom:8px;">
-            <div>
-              <div class="stat-label" style="margin-bottom:3px;">Total Loan Size (₦)</div>
-              <input type="number" id="loanInitialInp" placeholder="150000" />
-            </div>
-            <div>
-              <div class="stat-label" style="margin-bottom:3px;">Remaining to Pay (₦)</div>
-              <input type="number" id="loanRemainingInp" placeholder="150000" />
-            </div>
-          </div>
-          <button class="small primary" onclick="saveLoanGoal()">Update Loan</button>
-        </div>
       </div>
     </section>
 
@@ -525,7 +499,7 @@
       <div class="card-title">
         <span>📩 Gmail Bank Alert Sync <span class="tip-btn" onclick="showTip('gmail')">?</span> <span class="muted" id="lastSyncText" style="font-weight:400;"></span></span>
         <div style="display:flex; gap:6px;">
-          <button class="small" onclick="openSettingsModal()">⚙️ Setup</button>
+          <button class="small" onclick="openSettingsModal('ai')">⚙️ Setup</button>
           <button class="small primary" onclick="syncGmail(false)">Sync Gmail Now</button>
         </div>
       </div>
@@ -544,7 +518,7 @@
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="small primary" onclick="togglePanel('newCategoryPanel')">+ New Category</button>
           <button class="small" onclick="openAdjustBalances()">Edit Balances</button>
-          <button class="small" onclick="toggleEditBuckets()">Edit Split %</button>
+          <button class="small" onclick="openSettingsModal('rules')">Edit Split %</button>
         </div>
       </div>
 
@@ -579,16 +553,6 @@
         </div>
       </div>
 
-      <!-- Edit Split % -->
-      <div id="editBucketsPanel" style="display:none; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:12px;">
-        <p class="muted" style="margin-bottom:8px;">How every new salary/income is automatically split (must total 100%):</p>
-        <div class="grid-4" id="bucketInputs"></div>
-        <div style="margin-top:10px; display:flex; justify-content:flex-end; gap:8px;">
-          <button class="small" onclick="document.getElementById('editBucketsPanel').style.display='none'">Close</button>
-          <button class="small primary" onclick="saveBucketRules()">Save Split %</button>
-        </div>
-      </div>
-
       <div id="enjoymentAlertBanner"></div>
       <div class="grid-4" id="bucketsGrid"></div>
     </section>
@@ -597,16 +561,9 @@
     <section class="card">
       <div class="card-title">
         <span>💼 Income Sources <span class="tip-btn" onclick="showTip('jobs')">?</span></span>
-        <button class="small" onclick="toggleEditJobs()">Edit Sources</button>
+        <button class="small" onclick="openSettingsModal('rules')">Edit in Settings</button>
       </div>
       <div class="grid-2" id="jobsList"></div>
-      <div id="editJobsPanel" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
-        <div id="jobInputs" style="display:grid; gap:8px;"></div>
-        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-          <button class="small" onclick="addIncomeSource()">+ Add Income Source</button>
-          <button class="small primary" onclick="saveJobs()">Save Sources</button>
-        </div>
-      </div>
     </section>
     </div><!-- /tab-buckets -->
 
@@ -667,16 +624,9 @@
         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
           <button class="small" onclick="openPastChats()">📜 Past Chats</button>
           <button class="small" onclick="clearChat()">Clear</button>
-          <button class="small" onclick="togglePanel('geminiKeyPanel')">⚙️ Gemini Key</button>
+          <button class="small" onclick="openSettingsModal('ai')">⚙️ AI Key</button>
           <span class="pill" id="aiModePill">Live Math</span>
         </div>
-      </div>
-      <div id="geminiKeyPanel" style="display:none; margin-bottom:10px;">
-        <div class="row">
-          <input type="password" id="geminiKeyInput" placeholder="Paste your Gemini API key (AIza...)..." onchange="saveGeminiKey()" />
-          <button class="small primary" style="flex:0 0 auto;" onclick="saveGeminiKey()">Save Key</button>
-        </div>
-        <p class="muted" style="margin-top:4px;">Saved only on your phone. Lets you ask any question or tell Gemini to log spends/income.</p>
       </div>
       <div class="chips" id="advisorChips"></div>
       <div class="chat-box" id="chatBox"></div>
@@ -901,12 +851,20 @@
           <p class="muted">Credits at or above this amount fire a high-priority alert and auto-exit Survival Mode when split.</p>
         </div>
         <div class="tip-row">
-          <div style="font-weight:700; margin-bottom:6px;">🗂️ Categories &amp; Income Sources</div>
-          <div class="row">
-            <button class="small" onclick="closeSettingsModal(); switchTab('buckets'); toggleEditBuckets();">Edit Category Split %</button>
-            <button class="small" onclick="closeSettingsModal(); switchTab('buckets'); toggleEditJobs();">Edit Income Sources</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-weight:700;">📊 Category Split %</span>
+            <span class="pill" id="setSplitTotal">100%</span>
           </div>
-          <p class="muted" style="margin-top:6px;">Customize how incoming salaries split across categories and manage your income sources.</p>
+          <div class="grid-2" id="bucketInputs" style="gap:8px; margin-bottom:6px;"></div>
+          <p class="muted">How every new salary/income splits across categories (must total 100%).</p>
+        </div>
+        <div class="tip-row">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-weight:700;">💼 Income Sources</span>
+            <button class="small" onclick="addIncomeSource()">+ Add Source</button>
+          </div>
+          <div id="jobInputs" style="display:grid; gap:8px; margin-bottom:6px;"></div>
+          <p class="muted">Manage your jobs/income sources, expected payday dates, and expected amounts.</p>
         </div>
       </div>
 
@@ -1286,7 +1244,16 @@
       }
     }
 
-    function openSettingsModal() {
+    function updateSettingsSplitTotal() {
+      const sum = state.buckets.reduce((s, _, i) => s + (parseFloat(document.getElementById(`bpct_${i}`)?.value) || 0), 0);
+      const pill = document.getElementById('setSplitTotal');
+      if (pill) {
+        pill.textContent = `${Math.round(sum)}%`;
+        pill.className = Math.round(sum) === 100 ? 'pill spend' : 'pill';
+      }
+    }
+
+    function openSettingsModal(tab) {
       haptic(10);
       document.getElementById('setSurvivalMode').value = state.survivalMode ? 'on' : 'off';
       document.getElementById('setSurvivalDays').value = state.survivalDays || 21;
@@ -1296,12 +1263,20 @@
       document.getElementById('setLoanInitial').value = state.loanGoal?.initial ?? 100000;
       document.getElementById('setLoanRemaining').value = state.loanGoal?.remaining ?? 100000;
       document.getElementById('setCreditThreshold').value = state.creditThreshold || 80000;
+      document.getElementById('bucketInputs').innerHTML = state.buckets.map((b, i) => `
+        <div>
+          <div class="stat-label" style="margin-bottom:3px;">${b.name} (%)</div>
+          <input type="number" id="bpct_${i}" value="${b.pct}" min="0" max="100" oninput="updateSettingsSplitTotal()" />
+        </div>
+      `).join('');
+      updateSettingsSplitTotal();
+      renderJobInputs();
       document.getElementById('setGeminiKey').value = state.geminiKey || '';
       document.getElementById('setAiCanEditSettings').checked = state.aiCanEditSettings !== false;
       document.getElementById('gmailUrlInput').value = state.gmailUrl || '';
       document.getElementById('ntfyTopicInput').value = state.ntfyTopic || '';
       updateCloudSummary();
-      switchSettingsTab('pace');
+      switchSettingsTab(tab || 'pace');
       document.getElementById('settingsModal').style.display = 'flex';
     }
 
@@ -1311,6 +1286,18 @@
 
     function saveAllSettings() {
       haptic(16);
+      // Validate category split % if inputs are rendered
+      const splitVals = state.buckets.map((_, i) => parseFloat(document.getElementById(`bpct_${i}`)?.value));
+      if (splitVals.every(v => !isNaN(v))) {
+        const sum = splitVals.reduce((a, b) => a + b, 0);
+        if (Math.round(sum) !== 100) {
+          switchSettingsTab('rules');
+          toast(`Category Split % must total 100% (currently ${sum}%)`);
+          return;
+        }
+        state.buckets.forEach((b, i) => b.pct = splitVals[i]);
+      }
+
       localStorage.setItem('nairaflow_pre_restore', localStorage.getItem('nairaflow_v1') || '');
       state.survivalMode = document.getElementById('setSurvivalMode').value === 'on';
       state.survivalDays = Math.max(1, parseInt(document.getElementById('setSurvivalDays').value) || 21);
@@ -1325,6 +1312,13 @@
       state.loanGoal = { initial: init, remaining: rem };
       const th = parseFloat(document.getElementById('setCreditThreshold').value);
       if (!isNaN(th) && th >= 1000) state.creditThreshold = th;
+
+      state.jobs = state.jobs.map((j, i) => ({
+        name: document.getElementById(`jname_${i}`)?.value.trim() || j.name,
+        day: Math.min(31, Math.max(1, parseInt(document.getElementById(`jday_${i}`)?.value) || j.day)),
+        expected: parseFloat(document.getElementById(`jexp_${i}`)?.value) || j.expected
+      }));
+
       state.geminiKey = document.getElementById('setGeminiKey').value.trim();
       state.aiCanEditSettings = document.getElementById('setAiCanEditSettings').checked;
       state.gmailUrl = document.getElementById('gmailUrlInput').value.trim();
@@ -1849,10 +1843,7 @@
               <div class="muted" style="margin-top:3px;">
                 Future ${futureDays}d pace: <strong>${fmt(futureDailyCap)}/day</strong> • Until <strong>${targetDateStr} (Est.)</strong>
               </div>
-              <div class="row" style="margin-top:8px; align-items:center;">
-                <input type="range" min="7" max="35" value="${Math.min(35, Math.max(7, sDays))}" oninput="updateSurvivalDays(this.value)" style="flex:2;" />
-                <input type="date" value="${targetIso}" onchange="updateSurvivalDate(this.value)" style="flex:1; padding:5px 8px; font-size:0.78rem;" title="Pick conservative payday estimate" />
-              </div>
+              <button class="small" style="margin-top:8px;" onclick="openSettingsModal('pace')">⚙️ Adjust Pace &amp; Date</button>
             </div>
             <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
               <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-bottom:5px;">
@@ -1873,14 +1864,12 @@
         sBody.innerHTML = `<div class="muted">Salaries split across all ${state.buckets.length} Categories (Work Transport protected: ${fmt(protectedTotal)}). Tap <strong>Switch Mode</strong> anytime cash gets tight.</div>`;
       }
 
-      // Priority #1: Rent Target (600k in 4 months)
+      // Priority #1: Rent Target
       const rentBal = state.buckets.find(b => b.id === 'rent')?.balance || 0;
       const rg = state.rentGoal || { target: 600000, monthsLeft: 4 };
       const rentPct = rg.target > 0 ? Math.min(100, Math.round((rentBal / rg.target) * 100)) : 0;
       const rentNeeded = Math.max(0, rg.target - rentBal);
       const perMonth = rg.monthsLeft > 0 ? rentNeeded / rg.monthsLeft : rentNeeded;
-      document.getElementById('rentTargetInp').value = rg.target;
-      document.getElementById('rentMonthsInp').value = rg.monthsLeft;
       document.getElementById('rentProgressBox').innerHTML = `
         <div style="display:flex; justify-content:space-between; font-size:0.88rem; margin-bottom:5px;">
           <span>Saved: <strong style="color:#60a5fa;">${fmt(rentBal)}</strong> / ${fmt(rg.target)}</span>
@@ -1889,7 +1878,7 @@
         <div class="bar-bg"><div class="bar-fill" style="width:${rentPct}%; background:#3b82f6;"></div></div>
         <div class="muted" style="margin-top:6px;">
           ${rentNeeded > 0
-            ? `Need <strong>${fmt(rentNeeded)}</strong> more (~<strong>${fmt(perMonth)}/month</strong>). Keep in ALAT/Access!`
+            ? `Need <strong>${fmt(rentNeeded)}</strong> more (~<strong>${fmt(perMonth)}/month</strong>).`
             : `🎉 Rent target of ${fmt(rg.target)} is 100% secured!`}
         </div>
       `;
@@ -1899,8 +1888,6 @@
       const loanPot = state.buckets.find(b => b.id === 'loan')?.balance || 0;
       const paidOff = Math.max(0, lg.initial - lg.remaining);
       const loanPct = lg.initial > 0 ? Math.min(100, Math.round((paidOff / lg.initial) * 100)) : 100;
-      document.getElementById('loanInitialInp').value = lg.initial;
-      document.getElementById('loanRemainingInp').value = lg.remaining;
       document.getElementById('loanProgressBox').innerHTML = `
         <div style="display:flex; justify-content:space-between; font-size:0.88rem; margin-bottom:5px;">
           <span>Remaining Debt: <strong style="color:var(--warn);">${fmt(lg.remaining)}</strong></span>
@@ -2269,7 +2256,6 @@
       haptic(10);
       const p = document.getElementById('adjustBalancesPanel');
       const showing = p.style.display === 'block';
-      document.getElementById('editBucketsPanel').style.display = 'none';
       document.getElementById('newCategoryPanel').style.display = 'none';
       p.style.display = showing ? 'none' : 'block';
       if (!showing) {
@@ -3257,11 +3243,7 @@
           <input type="number" id="jexp_${i}" value="${j.expected}" placeholder="Amount" />
           ${state.jobs.length > 1 ? `<button class="icon-btn" style="flex:0 0 auto;" title="Remove source" onclick="removeIncomeSource(${i})">✕</button>` : ''}
         </div>
-      `).join('') + `
-        <div style="margin-top:6px;">
-          <div class="stat-label" style="margin-bottom:3px;">Large Credit Trigger Threshold (₦) — alerts &amp; exits Survival Mode on split</div>
-          <input type="number" id="creditThresholdInp" value="${state.creditThreshold || 80000}" min="1000" />
-        </div>`;
+      `).join('');
     }
 
     function toggleEditJobs() {
