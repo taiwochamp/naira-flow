@@ -17,9 +17,9 @@ function setup() {
   props.setProperty('alerts', '[]');
   props.setProperty('processedMsgIds', '[]');
 
-  // Avoid duplicate triggers
+  // Avoid duplicate triggers (every 5 mins stays well under Google's daily Gmail quota)
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger('scanBankAlerts').timeBased().everyMinutes(1).create();
+  ScriptApp.newTrigger('scanBankAlerts').timeBased().everyMinutes(5).create();
 }
 
 function extractTransactionAmount(body) {
@@ -71,16 +71,20 @@ function safeJsonParse(raw, fallback) {
 function scanBankAlerts() {
   const props = PropertiesService.getScriptProperties();
   const startTime = props.getProperty('startTime') || String(Math.floor(Date.now() / 1000));
+  const lastScanMs = Number(props.getProperty('lastScanMs') || (Number(startTime) * 1000));
+  const nowMs = Date.now();
   const processed = safeJsonParse(props.getProperty('processedMsgIds'), []);
   const processedSet = {};
   processed.forEach(id => processedSet[id] = true);
 
-  // Search last 24h without excluding labeled threads so new messages in an existing thread are still read
-  const threads = GmailApp.search('newer_than:1d', 0, 30);
+  // Limit to 10 most recent threads and skip any thread with no new messages since lastScanMs
+  const threads = GmailApp.search('newer_than:1d', 0, 10);
   const existing = safeJsonParse(props.getProperty('alerts'), []);
   let newAlertsCount = 0;
 
-  threads.forEach(t => {
+  for (let i = 0; i < threads.length; i++) {
+    const t = threads[i];
+    if (t.getLastMessageDate().getTime() <= lastScanMs - 60000) break;
     const msgs = t.getMessages();
     msgs.forEach(msg => {
       try {
@@ -104,7 +108,9 @@ function scanBankAlerts() {
         }
       } catch (e) {}
     });
-  });
+  }
+
+  props.setProperty('lastScanMs', String(nowMs));
 
   if (newAlertsCount > 0) {
     try {
@@ -152,13 +158,16 @@ function doGet(e) {
     return ContentService.createTextOutput(JSON.stringify({ error: 'Unauthorized: Configure SYNC_KEY in script and pass ?key=...' }))
       .setMimeType(ContentService.MimeType.JSON);
   }
-  let scanError = '';
-  try {
-    scanBankAlerts();
-  } catch (err) {
-    scanError = err.message || String(err);
-  }
   const props = PropertiesService.getScriptProperties();
+  const lastScanMs = Number(props.getProperty('lastScanMs') || 0);
+  let scanError = '';
+  if (Date.now() - lastScanMs > 60000) {
+    try {
+      scanBankAlerts();
+    } catch (err) {
+      scanError = err.message || String(err);
+    }
+  }
   const alerts = safeJsonParse(props.getProperty('alerts'), []);
   return ContentService.createTextOutput(JSON.stringify(scanError ? { alerts, scanError } : { alerts }))
     .setMimeType(ContentService.MimeType.JSON);
