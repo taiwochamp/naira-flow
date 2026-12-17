@@ -64,39 +64,45 @@ function parseAlertMessage(msgId, from, subject, plainOrHtml, dateIso, startSec)
   };
 }
 
+function safeJsonParse(raw, fallback) {
+  try { return JSON.parse(raw || '') || fallback; } catch (e) { return fallback; }
+}
+
 function scanBankAlerts() {
   const props = PropertiesService.getScriptProperties();
   const startTime = props.getProperty('startTime') || String(Math.floor(Date.now() / 1000));
-  const processed = JSON.parse(props.getProperty('processedMsgIds') || '[]');
+  const processed = safeJsonParse(props.getProperty('processedMsgIds'), []);
   const processedSet = {};
   processed.forEach(id => processedSet[id] = true);
 
   // Search last 24h without excluding labeled threads so new messages in an existing thread are still read
   const threads = GmailApp.search('newer_than:1d', 0, 30);
-  const existing = JSON.parse(props.getProperty('alerts') || '[]');
+  const existing = safeJsonParse(props.getProperty('alerts'), []);
   let newAlertsCount = 0;
 
   threads.forEach(t => {
     const msgs = t.getMessages();
     msgs.forEach(msg => {
-      const msgId = msg.getId();
-      if (processedSet[msgId]) return;
-      processedSet[msgId] = true;
-      processed.push(msgId);
+      try {
+        const msgId = msg.getId();
+        if (processedSet[msgId]) return;
+        processedSet[msgId] = true;
+        processed.push(msgId);
 
-      const rawBody = msg.getPlainBody() || msg.getBody();
-      const parsed = parseAlertMessage(
-        msgId,
-        msg.getFrom(),
-        msg.getSubject(),
-        rawBody,
-        msg.getDate().toISOString(),
-        startTime
-      );
-      if (parsed) {
-        existing.unshift(parsed);
-        newAlertsCount++;
-      }
+        const rawBody = msg.getPlainBody() || msg.getBody();
+        const parsed = parseAlertMessage(
+          msgId,
+          msg.getFrom(),
+          msg.getSubject(),
+          rawBody,
+          msg.getDate().toISOString(),
+          startTime
+        );
+        if (parsed) {
+          existing.unshift(parsed);
+          newAlertsCount++;
+        }
+      } catch (e) {}
     });
   });
 
