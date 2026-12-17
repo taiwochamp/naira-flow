@@ -538,7 +538,7 @@
     <!-- Buckets -->
     <section class="card">
       <div class="card-title">
-        <span>🗂️ Your 7 Money Buckets <span class="tip-btn" onclick="showTip('buckets')">?</span></span>
+        <span>🗂️ Your 8 Money Buckets <span class="tip-btn" onclick="showTip('buckets')">?</span></span>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button class="small" onclick="openAdjustBalances()">Edit Individual Buckets</button>
           <button class="small" onclick="toggleEditBuckets()">Edit Split %</button>
@@ -611,11 +611,12 @@
           <select id="jobSelect"></select>
         </div>
         <div class="row" style="margin-top:8px;">
-          <select id="incomeTargetMode" style="max-width:190px;">
-            <option value="split">Auto-Split (All Buckets)</option>
+          <select id="incomeTargetMode" style="max-width:210px;">
+            <option value="split">Auto-Split (All 8 Buckets)</option>
             <option value="bills">Only → Bills &amp; Survival</option>
+            <option value="food">Only → Foodstuff (₦50k+)</option>
+            <option value="data">Only → Unlimited Internet (₦25k)</option>
             <option value="rent">Only → Rent (Savings)</option>
-            <option value="data">Only → Data</option>
             <option value="enjoyment">Only → Enjoyment</option>
           </select>
           <button class="primary" onclick="logIncome()">Log Money In</button>
@@ -704,13 +705,14 @@
           </select>
           <select id="debitBucketFilter" onchange="render()">
             <option value="all">All Buckets</option>
-            <option value="bills">Bills &amp; Survival</option>
-            <option value="data">Data Subscription</option>
-            <option value="enjoyment">Enjoyment</option>
-            <option value="family">Family &amp; Friends</option>
-            <option value="loan">Loan Repayment</option>
-            <option value="rent">Rent (Savings)</option>
-            <option value="savings">Emergency Buffer</option>
+            <option value="food">🍲 Foodstuff (Monthly)</option>
+            <option value="bills">⚡ Bills &amp; Survival</option>
+            <option value="data">🌐 Unlimited Internet (₦25k)</option>
+            <option value="enjoyment">🍔 Enjoyment</option>
+            <option value="family">💜 Family &amp; Friends</option>
+            <option value="loan">📉 Loan Repayment</option>
+            <option value="rent">🏠 Rent (Savings)</option>
+            <option value="savings">🔒 Emergency Buffer</option>
           </select>
         </div>
         <div id="debitAnalyticsBox" style="margin-bottom:10px;"></div>
@@ -766,19 +768,19 @@
       </div>
       <div class="tip-row">
         <strong>1. Starting Today (Survival Mode 🚨)</strong><br/>
-        Tap <strong>✏️ Set Current Balance</strong> at the top and enter your daily spendable cash (e.g. <code>44201</code>). It updates <em>Bills &amp; Survival</em> without clearing your locked Rent/Loan/Emergency savings, and shows <code>Cash ÷ Days = Daily Limit</code>. Use the slider or date picker to pick a conservative payday estimate!
+        Tap <strong>✏️ Set Current Balance</strong> at the top to set your combined <strong>Safe to Spend</strong> cash today (clears daily pots, keeps locked savings safe). Shows <code>Today's Cap</code>, <code>Left Today</code>, and <code>Future Days Pace</code>. Exiting Survival Mode requires confirmation.
       </div>
       <div class="tip-row">
-        <strong>2. What Goes Where (Food &amp; Spending) 💸</strong><br/>
-        <strong>Everyday Food &amp; Groceries</strong> → <em>Bills &amp; Survival</em>. <strong>Treats / Eating Out</strong> (shawarma, outings) → <em>Enjoyment</em>. If you spend from an empty bucket (like <em>Data</em>), it pulls from <em>Bills &amp; Survival</em> so your <strong>Safe to Spend</strong> always matches your real bank balance.
+        <strong>2. Foodstuff (₦50k+), Unlimited Internet (₦25k) &amp; Spending 💸</strong><br/>
+        <strong>Monthly Foodstuff &amp; Groceries</strong> → <em>Foodstuff (₦50k+ target)</em>. <strong>Monthly WiFi/Data</strong> → <em>Unlimited Internet (₦25k target)</em>. <strong>Treats / Eating Out</strong> → <em>Enjoyment</em>.
       </div>
       <div class="tip-row">
-        <strong>3. Moving Cash Between Your 4 Banks ⇄</strong><br/>
-        Transferring from <strong>Access/ALAT → OPay</strong> triggers a Debit and Credit alert. NairaFlow detects matching pairs—tap <strong>✓ Confirm Pair (1 Tap)</strong> (or <strong>⇄ Self-Transfer</strong>) so internal moves never double-count.
+        <strong>3. Moving Cash Between Your Banks ⇄</strong><br/>
+        Transferring between your accounts triggers a Debit and Credit alert. NairaFlow detects matching pairs—tap <strong>✓ Confirm Pair (1 Tap)</strong> so internal moves never double-count.
       </div>
       <div class="tip-row">
-        <strong>4. When a Real Salary Lands 💼</strong><br/>
-        Tap <strong>✓ Split as Income</strong> (or <strong>+ Log</strong> on ReelFruit / TechClout / Eleba). That exits Survival Mode and divides your paycheck: <strong>54% Locked</strong> (Rent 26% + Buffer 14% + Loan 14% in ALAT/Access) and <strong>46% Safe to Spend</strong>.
+        <strong>4. Large Credit Trigger &amp; Auto-Split 💼</strong><br/>
+        Credits above your <strong>Large Credit Threshold</strong> (default ₦80k, editable in <em>Edit Jobs</em>) trigger an alert. Splitting a salary exits Survival Mode and divides across your <strong>8 Buckets</strong> (49% Locked • 51% Safe/Essentials).
       </div>
       <div class="tip-row">
         <strong>5. Gemini AI (Text, 🎙️ Voice &amp; 📷 Screenshots) 🧠</strong><br/>
@@ -848,19 +850,32 @@
     </div>
   </div>
 
+  <!-- Survival Mode Exit Confirmation Modal -->
+  <div id="survivalExitModal" onclick="if(event.target===this) closeSurvivalExit()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:120; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="max-width:380px; width:100%; text-align:center;">
+      <div style="font-weight:700; font-size:1.05rem; margin-bottom:8px;">Exit Survival Mode?</div>
+      <p class="muted" style="margin-bottom:14px;">Switching to Standard Mode resumes Enjoyment &amp; Family spending caps and hides the daily survival limit bar.</p>
+      <div class="row">
+        <button onclick="closeSurvivalExit()">Stay in Survival</button>
+        <button class="primary" onclick="confirmExitSurvival()">Yes, Exit Survival</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
     // Tailored to ₦630k/mo expected across 3 jobs, ₦600k rent in 4 mos (25% = ~₦157.5k/mo),
     // uncertain payday survival buffer, ₦150k loan payoff, and strict enjoyment control.
     const DEFAULT_BUCKETS = [
-      { id: 'rent', name: 'Rent (Savings)', pct: 26, balance: 0, color: '#3b82f6', locked: true, bank: 'Keep in ALAT / Access' },
-      { id: 'bills', name: 'Bills & Survival', pct: 26, balance: 0, color: '#06b6d4', locked: false, bank: 'OPay / Survival Cash' },
-      { id: 'savings', name: 'Emergency Buffer', pct: 14, balance: 0, color: '#10b981', locked: true, bank: 'Keep in ALAT' },
-      { id: 'loan', name: 'Loan Repayment', pct: 14, balance: 0, color: '#f97316', locked: true, bank: 'Pay Debt Down' },
-      { id: 'data', name: 'Data Subscription', pct: 5, balance: 0, color: '#eab308', locked: false, bank: 'OPay' },
-      { id: 'family', name: 'Family & Friends', pct: 7, balance: 0, color: '#a855f7', locked: false, bank: 'Strict Cap' },
-      { id: 'enjoyment', name: 'Enjoyment', pct: 8, balance: 0, color: '#ec4899', locked: false, bank: 'OPay Flex Cap' }
+      { id: 'rent', name: 'Rent (Savings)', pct: 25, balance: 0, color: '#2563eb', locked: true, bank: 'Keep in ALAT / Access' },
+      { id: 'food', name: 'Foodstuff (Monthly)', pct: 15, monthlyTarget: 50000, balance: 0, color: '#16a34a', locked: false, bank: '₦50k+ Monthly Foodstuff' },
+      { id: 'bills', name: 'Bills & Survival Cash', pct: 16, balance: 0, color: '#0891b2', locked: false, bank: 'OPay / Daily Survival' },
+      { id: 'savings', name: 'Emergency Buffer', pct: 12, balance: 0, color: '#10b981', locked: true, bank: 'Keep in ALAT' },
+      { id: 'loan', name: 'Loan Repayment', pct: 12, balance: 0, color: '#ea580c', locked: true, bank: 'Pay Debt Down' },
+      { id: 'data', name: 'Unlimited Internet', pct: 7, monthlyTarget: 25000, balance: 0, color: '#ca8a04', locked: false, bank: '₦25k/mo Fixed Plan' },
+      { id: 'family', name: 'Family & Friends', pct: 6, balance: 0, color: '#7c3aed', locked: false, bank: 'Strict Cap' },
+      { id: 'enjoyment', name: 'Enjoyment', pct: 7, balance: 0, color: '#db2777', locked: false, bank: 'OPay Flex Cap' }
     ];
 
     const DEFAULT_STATE = {
@@ -872,6 +887,7 @@
       ],
       rentGoal: { target: 500000, monthsLeft: 4 },
       loanGoal: { initial: 100000, remaining: 100000 },
+      creditThreshold: 80000,
       survivalMode: true,
       survivalDays: 21,
       transactions: [],
@@ -882,7 +898,7 @@
       pendingCredits: [],
       pendingDebits: [],
       chat: [
-        { role: 'ai', text: "Welcome to NairaFlow! Tap 'Set Current Balance' at the top to enter your spendable cash today, or edit your 3 Jobs, Rent, and Loan targets below." }
+        { role: 'ai', text: "Welcome to NairaFlow! Tap 'Set Current Balance' at the top to enter your spendable cash today, or edit your 3 Jobs, Rent, Foodstuff (₦50k+), and Unlimited Internet (₦25k) targets." }
       ]
     };
 
@@ -892,8 +908,9 @@
       try {
         const s = JSON.parse(raw);
         // Ensure new fields exist without losing user's logged transactions or Gmail URL!
-        if (!s.rentGoal) s.rentGoal = { target: 600000, monthsLeft: 4 };
-        if (!s.loanGoal) s.loanGoal = { initial: 150000, remaining: 150000 };
+        if (!s.rentGoal) s.rentGoal = { target: 500000, monthsLeft: 4 };
+        if (!s.loanGoal) s.loanGoal = { initial: 100000, remaining: 100000 };
+        if (!s.creditThreshold) s.creditThreshold = 80000;
         if (typeof s.survivalMode !== 'boolean') s.survivalMode = true;
         if (!s.survivalDays) s.survivalDays = 21;
         if (!s.pendingCredits) s.pendingCredits = [];
@@ -902,11 +919,11 @@
         if (!s.transactions) s.transactions = [];
         if (!s.jobs || s.jobs.length < 3) s.jobs = structuredClone(DEFAULT_STATE.jobs);
 
-        // Migrate old 4-bucket layout to 7 buckets while preserving every Naira of existing balances
+        // Migrate older layouts to 8 buckets while preserving every Naira of existing balances
         const existingMap = {};
         (s.buckets || []).forEach(b => { existingMap[b.id] = b; });
-        const hasAll7 = DEFAULT_BUCKETS.every(db => existingMap[db.id]);
-        if (!hasAll7) {
+        const hasAll8 = DEFAULT_BUCKETS.every(db => existingMap[db.id]);
+        if (!hasAll8) {
           s.buckets = DEFAULT_BUCKETS.map(db => ({
             ...db,
             balance: existingMap[db.id] ? (Number(existingMap[db.id].balance) || 0) : 0
@@ -914,7 +931,7 @@
         } else {
           s.buckets = s.buckets.map(b => {
             const meta = DEFAULT_BUCKETS.find(db => db.id === b.id) || {};
-            return { ...meta, ...b, locked: meta.locked ?? b.locked, bank: meta.bank || b.bank };
+            return { ...meta, ...b, locked: meta.locked ?? b.locked, bank: meta.bank || b.bank, monthlyTarget: meta.monthlyTarget || b.monthlyTarget };
           });
         }
 
@@ -938,32 +955,30 @@
       survival: {
         title: '🚨 Survival Mode — What Affects What',
         html: `
-          <div class="tip-row"><strong>What it is:</strong> Your tight-cash shield when waiting on an uncertain salary.</div>
-          <div class="tip-row"><strong>✏️ Set Current Balance:</strong> Updates <em>Bills &amp; Survival</em> with your real daily cash today (e.g. ₦44,201) while keeping your locked Rent, Buffer &amp; Loan savings untouched.</div>
-          <div class="tip-row"><strong>📅 Formula &amp; Date Estimate:</strong> Shows <code>Available Cash ÷ Days = Daily Limit</code> with a target date labeled <em>(Est.)</em>. Drag the 7–35 day slider or pick a conservative date if payday is uncertain.</div>
-          <div class="tip-row"><strong>🔄 Auto-Exit:</strong> Logging a real salary (≥ ₦80k) automatically exits Survival Mode and starts funding your ₦600k Rent &amp; ₦150k Loan!</div>`
+          <div class="tip-row"><strong>What it is:</strong> Your tight-cash shield when waiting on an uncertain salary. Exiting Survival Mode asks for confirmation first.</div>
+          <div class="tip-row"><strong>✏️ Set Current Balance:</strong> Sets your combined spendable cash today inside <em>Bills &amp; Survival</em> (clearing Data/Family/Enjoyment to ₦0) while keeping your locked Rent, Buffer &amp; Loan savings untouched.</div>
+          <div class="tip-row"><strong>📅 Today vs Future Days:</strong> Shows <code>Today's Cap</code> from start-of-day cash (never double-counting today's spend) and recalculates <code>Future Days Pace</code> separately.</div>
+          <div class="tip-row"><strong>🔄 Large Credit Trigger:</strong> Splitting a salary ≥ your threshold (default ₦80k, editable in <em>Edit Jobs</em>) automatically exits Survival Mode!</div>`
       },
       safe: {
         title: '💳 Safe to Spend — Cause & Effect',
         html: `
-          <div class="tip-row"><strong>What it combines:</strong> <em>Bills &amp; Survival</em> (daily food, transport, utilities) + <em>Data</em> + <em>Family</em> + <em>Enjoyment</em>.</div>
-          <div class="tip-row"><strong>⬆️ Goes UP when:</strong> You set your current balance, or 46% of a new salary flows in.</div>
-          <div class="tip-row"><strong>⬇️ Goes DOWN when:</strong> You log any daily spend or confirm a Gmail withdrawal.</div>
-          <div class="tip-row"><strong>💡 Why it matters:</strong> Never mixes with your ₦600k Rent or Loan money!</div>`
+          <div class="tip-row"><strong>What it combines:</strong> <em>Foodstuff (₦50k+)</em> + <em>Bills &amp; Survival</em> + <em>Unlimited Internet (₦25k)</em> + <em>Family</em> + <em>Enjoyment</em>.</div>
+          <div class="tip-row"><strong>⬆️ Goes UP when:</strong> You set your spendable cash, or 51% of a new salary flows in.</div>
+          <div class="tip-row"><strong>⬇️ Goes DOWN when:</strong> You log any daily spend or confirm a Gmail withdrawal.</div>`
       },
       locked: {
-        title: '🔒 Locked (ALAT / Access) — Cause & Effect',
+        title: '🔒 Locked Savings — Cause & Effect',
         html: `
-          <div class="tip-row"><strong>What it combines:</strong> <em>Rent (26%)</em> + <em>Emergency Buffer (14%)</em> + <em>Loan Pot (14%)</em> = 54% of every salary.</div>
+          <div class="tip-row"><strong>What it combines:</strong> <em>Rent (25%)</em> + <em>Emergency Buffer (12%)</em> + <em>Loan Pot (12%)</em> = 49% of every salary.</div>
           <div class="tip-row"><strong>⬆️ Goes UP when:</strong> A salary is split via <em>✓ Split as Income</em> or <em>+ Log</em>.</div>
-          <div class="tip-row"><strong>⬇️ Goes DOWN only when:</strong> You pay Rent, pay down your Loan, or handle a real emergency.</div>
-          <div class="tip-row"><strong>🏦 Bank Rule:</strong> Leave this money inside ALAT or Access Bank—do NOT transfer it to OPay!</div>`
+          <div class="tip-row"><strong>⬇️ Goes DOWN only when:</strong> You pay Rent, pay down your Loan, or handle a real emergency.</div>`
       },
       enjoyment: {
         title: '🍔 Enjoyment Left — Flex Control',
         html: `
-          <div class="tip-row"><strong>What goes here:</strong> Treats, eating out (shawarma, pizza, restaurants), outings, and entertainment—<em>not</em> everyday groceries/cooking (those go in <strong>Bills &amp; Survival</strong>).</div>
-          <div class="tip-row"><strong>⬇️ If you spend beyond ₦0:</strong> Any extra enjoyment spend spills over and eats directly into your <em>Bills &amp; Survival</em> cash, shrinking your daily survival allowance!</div>`
+          <div class="tip-row"><strong>What goes here:</strong> Treats, eating out (shawarma, pizza, restaurants), and outings—<em>not</em> monthly groceries/foodstuff (those go in <strong>Foodstuff (Monthly)</strong>).</div>
+          <div class="tip-row"><strong>⬇️ If you spend beyond ₦0:</strong> Extra enjoyment spends spill over into <em>Bills &amp; Survival Cash</em>, shrinking your daily survival allowance!</div>`
       },
       income: {
         title: '📅 This Month Income & Paydays',
@@ -971,55 +986,55 @@
           <div class="tip-row"><strong>What counts here:</strong> Only real credits/salaries logged this month (self-transfers and balance resets don't inflate this).</div>`
       },
       rent: {
-        title: '🏠 ₦600k Rent Target — How It Connects',
+        title: '🏠 Rent Target — How It Connects',
         html: `
           <div class="tip-row"><strong>Connected directly to:</strong> Your <em>Rent (Savings)</em> bucket balance.</div>
-          <div class="tip-row"><strong>⬆️ Progress rises when:</strong> Salaries auto-split (26% = ~₦163.8k/mo across your 3 jobs, hitting >₦600k in 4 months) or you log money directly to Rent.</div>
+          <div class="tip-row"><strong>⬆️ Progress rises when:</strong> Salaries auto-split (25% default) or you log money directly to Rent.</div>
           <div class="tip-row"><strong>⬇️ Progress drops if:</strong> You withdraw/spend from the <em>Rent (Savings)</em> bucket.</div>`
       },
       loan: {
-        title: '📉 ₦150k Loan Tracker — Two-Step Flow',
+        title: '📉 Loan Tracker — Two-Step Flow',
         html: `
-          <div class="tip-row"><strong>Step 1 (Saving to pay):</strong> Each salary split puts 14% into your <em>Loan Repayment</em> bucket ("Ready in Loan Bucket").</div>
-          <div class="tip-row"><strong>Step 2 (Paying the lender):</strong> When you actually transfer money to repay the loan and log a <strong>Spend</strong> under <em>Loan Repayment</em>, both the bucket AND your <strong>Remaining Debt</strong> drop toward ₦0!</div>`
+          <div class="tip-row"><strong>Step 1 (Saving to pay):</strong> Each salary split puts 12% into your <em>Loan Repayment</em> bucket ("Ready in Loan Bucket").</div>
+          <div class="tip-row"><strong>Step 2 (Paying the lender):</strong> When you log a <strong>Spend</strong> under <em>Loan Repayment</em>, both the bucket AND your <strong>Remaining Debt</strong> drop toward ₦0!</div>`
       },
       gmail: {
-        title: '📩 Gmail Bank Sync & Self-Transfers',
+        title: '📩 Gmail Bank Sync & Large Credit Trigger',
         html: `
-          <div class="tip-row"><strong>Per-Email Tracking:</strong> Reads every new email individually (even in grouped bank threads) for ALAT, Access, OPay &amp; Moniepoint, and ignores duplicate syncs.</div>
-          <div class="tip-row"><strong>⇄ 1-Tap Pair Match:</strong> When you move cash from Access/ALAT → OPay, NairaFlow spots the matching Debit + Credit and lets you tap <strong>✓ Confirm Pair (1 Tap)</strong> to clear both without changing your balances.</div>
-          <div class="tip-row"><strong>🔔 Private Push:</strong> ntfy alerts only say <em>"New bank alert"</em>—never exposing your amounts publicly.</div>`
+          <div class="tip-row"><strong>Per-Email Tracking:</strong> Reads every new email individually for ALAT, Access, OPay &amp; Moniepoint, and ignores duplicate syncs.</div>
+          <div class="tip-row"><strong>🎉 Large Credit Trigger:</strong> Fires an instant alert whenever a credit ≥ your threshold (default ₦80k) arrives.</div>
+          <div class="tip-row"><strong>⇄ 1-Tap Pair Match:</strong> Tap <strong>✓ Confirm Pair (1 Tap)</strong> to clear matching internal transfers without changing balances.</div>`
       },
       buckets: {
-        title: '🗂️ Your 7 Buckets — Interactive Controls',
+        title: '🗂️ Your 8 Buckets — Foodstuff & Internet',
         html: `
-          <div class="tip-row"><strong>Where Food Goes:</strong> Everyday food, groceries &amp; cooking → <strong>Bills &amp; Survival</strong>. Treats &amp; eating out → <strong>Enjoyment</strong>.</div>
-          <div class="tip-row"><strong>Tap "− Spend" on any bucket:</strong> Immediately selects that bucket and jumps to the Spend box.</div>
-          <div class="tip-row"><strong>Smart Spillover:</strong> If you spend ₦1,500 on <em>Data</em> while <em>Data</em> is at ₦0, NairaFlow automatically pulls the ₦1,500 from <em>Bills &amp; Survival</em> so your total cash always matches your real bank balance!</div>`
+          <div class="tip-row"><strong>🍲 Foodstuff (Monthly):</strong> Dedicated <strong>₦50,000+</strong> target so your whole month's groceries &amp; foodstuff stay protected.</div>
+          <div class="tip-row"><strong>🌐 Unlimited Internet:</strong> Dedicated <strong>₦25,000/mo</strong> fixed target for your monthly internet plan.</div>
+          <div class="tip-row"><strong>Smart Spillover:</strong> Spending from an empty pot automatically pulls from <em>Bills &amp; Survival Cash</em> so your balance stays accurate.</div>`
       },
       spend: {
         title: '💸 Logging Spends — What It Affects',
         html: `
-          <div class="tip-row"><strong>Food Rule:</strong> Everyday meals &amp; groceries go under <em>Bills &amp; Survival</em>; restaurant treats go under <em>Enjoyment</em>.</div>
-          <div class="tip-row"><strong>Instant effects:</strong> Deducts from the chosen bucket (spilling over to <em>Bills &amp; Survival</em> if empty), updates <em>Spent Today</em> in Survival Mode, and adds a red entry to <em>Debits</em>.</div>`
+          <div class="tip-row"><strong>Food Rule:</strong> Monthly groceries &amp; foodstuff → <em>Foodstuff (Monthly)</em>; restaurant treats → <em>Enjoyment</em>; internet → <em>Unlimited Internet</em>.</div>
+          <div class="tip-row"><strong>Instant effects:</strong> Deducts from the chosen bucket, updates <em>Spent Today</em>, and adds a red entry to <em>Debits</em>.</div>`
       },
       payday: {
         title: '➕ Logging Money In — Split vs Single Bucket',
         html: `
-          <div class="tip-row"><strong>Auto-Split (All Buckets):</strong> Use for your 3 job salaries—divides across all 7 buckets and exits Survival Mode.</div>
-          <div class="tip-row"><strong>Only → Bills &amp; Survival:</strong> Use when someone sends small cash for upkeep/food that shouldn't split into Rent/Loan.</div>`
+          <div class="tip-row"><strong>Auto-Split (All 8 Buckets):</strong> Divides salaries across all 8 buckets and exits Survival Mode if ≥ your Large Credit Threshold.</div>
+          <div class="tip-row"><strong>Only → Single Bucket:</strong> Use to top up just <em>Foodstuff</em>, <em>Unlimited Internet</em>, or <em>Bills &amp; Survival</em>.</div>`
       },
       jobs: {
-        title: '💼 Your 3 Jobs (ReelFruit, TechClout, Eleba)',
+        title: '💼 Your 3 Jobs & Credit Threshold',
         html: `
-          <div class="tip-row"><strong>+ Log button:</strong> 1-tap logs that job's expected salary and splits it across your 7 buckets.</div>
-          <div class="tip-row"><strong>Edit Jobs:</strong> Rename jobs, set payday date (e.g. 25th, 30th, 13th), or adjust expected pay anytime.</div>`
+          <div class="tip-row"><strong>+ Log button:</strong> 1-tap logs that job's expected salary and splits it across your 8 buckets.</div>
+          <div class="tip-row"><strong>Edit Jobs:</strong> Rename jobs, set payday dates, or adjust your <strong>Large Credit Trigger Threshold</strong> anytime.</div>`
       },
       advisor: {
         title: '🧠 Gemini AI Advisor — Voice, Image & Control',
         html: `
           <div class="tip-row"><strong>Text, 🎙️ Voice &amp; 📷 Screenshots:</strong> Ask anything, speak hands-free, or upload a receipt/bank alert image for Gemini to analyze.</div>
-          <div class="tip-row"><strong>✓ Confirm Before Action:</strong> When Gemini wants to log a spend, log income, or update a goal, it always shows a <strong>✓ Confirm / ✕ Cancel</strong> banner first—nothing changes without your tap!</div>
+          <div class="tip-row"><strong>✓ Confirm Before Action:</strong> When Gemini wants to log a spend, log income, or update a goal, it always shows a <strong>✓ Confirm / ✕ Cancel</strong> banner first!</div>
           <div class="tip-row"><strong>📜 Past Chats:</strong> Tapping <em>Clear</em> archives your chat so you can revisit or restore it anytime.</div>`
       },
       history: {
@@ -1085,9 +1100,25 @@
 
     function toggleSurvivalMode() {
       haptic(15);
-      state.survivalMode = !state.survivalMode;
+      if (state.survivalMode) {
+        document.getElementById('survivalExitModal').style.display = 'flex';
+      } else {
+        state.survivalMode = true;
+        save();
+        toast('🚨 Survival Mode ON — non-essentials paused');
+      }
+    }
+
+    function closeSurvivalExit() {
+      document.getElementById('survivalExitModal').style.display = 'none';
+    }
+
+    function confirmExitSurvival() {
+      haptic(15);
+      state.survivalMode = false;
+      closeSurvivalExit();
       save();
-      toast(state.survivalMode ? '🚨 Survival Mode ON — non-essentials paused' : '✅ Standard Split Mode ON');
+      toast('✅ Switched to Standard Auto-Split Mode');
     }
 
     function updateSurvivalDays(val) {
@@ -1177,12 +1208,13 @@
 
     function guessBucketFromText(text) {
       const s = (text || '').toLowerCase();
-      if (/mtn|airtel|glo|9mobile|data|airtime|vtu/.test(s)) return 'data';
+      if (/wifi|internet|unlimited|starlink|fiber|spectranet|mtn|airtel|glo|9mobile|data|airtime|vtu/.test(s)) return 'data';
+      if (/foodstuff|grocer|market|rice|beans|garri|yam|meat|fish|egg|bread|oil|provisions|food/.test(s)) return 'food';
       if (/loan|fairmoney|carbon|palmpay loan|renmoney|branch|repay/.test(s)) return 'loan';
       if (/rent|landlord|agent|house/.test(s)) return 'rent';
       if (/nepa|ikedc|ekedc|aedc|electricity|token|light|lawma|water|fuel|transport|uber|bolt|tfare|bus/.test(s)) return 'bills';
       if (/mom|mum|dad|sis|bro|family|gift|friend/.test(s)) return 'family';
-      if (/shawarma|chicken|pizza|cinema|club|bar|drink|eat|restaurant|outing|netflix|spotify|bet/.test(s)) return 'enjoyment';
+      if (/shawarma|chicken|pizza|cinema|club|bar|drink|restaurant|outing|netflix|spotify|bet/.test(s)) return 'enjoyment';
       return 'bills';
     }
 
@@ -1354,10 +1386,15 @@
         bannerEl.innerHTML = '';
       }
 
-      // 7 Buckets Grid (Interactive!)
+      // 8 Buckets Grid (Interactive!)
       document.getElementById('bucketsGrid').innerHTML = state.buckets.map(b => {
-        const share = grandTotal > 0 ? Math.round((b.balance / grandTotal) * 100) : 0;
+        const pct = b.monthlyTarget
+          ? Math.min(100, Math.round((b.balance / b.monthlyTarget) * 100))
+          : (grandTotal > 0 ? Math.round((b.balance / grandTotal) * 100) : 0);
         const pausedInSurvival = state.survivalMode && (b.id === 'enjoyment' || b.id === 'family') && b.balance === 0;
+        const targetText = b.monthlyTarget
+          ? (b.balance >= b.monthlyTarget ? `✅ ${fmt(b.monthlyTarget)} covered` : `${fmt(b.balance)} / ${fmt(b.monthlyTarget)} target`)
+          : `${b.locked ? '🔒 ' : '💳 '}${b.bank || ''}`;
         return `
           <div class="bucket-card" style="${pausedInSurvival ? 'opacity:0.65;' : ''}">
             <div class="bucket-top">
@@ -1365,9 +1402,9 @@
               <span class="pill ${b.locked ? 'locked' : 'spend'}">${pausedInSurvival ? 'Paused' : b.pct + '%'}</span>
             </div>
             <div style="font-size:1.22rem; font-weight:800;">${fmt(b.balance)}</div>
-            <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, share)}%; background:${b.color};"></div></div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:2px;">
-              <span class="job-meta">${b.locked ? '🔒 ' : '💳 '}${b.bank || ''}</span>
+            <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, pct)}%; background:${b.color};"></div></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:2px; gap:4px;">
+              <span class="job-meta">${targetText}</span>
               <button class="small" style="padding:3px 8px; font-size:0.72rem;" onclick="jumpToSpend('${b.id}')">− Spend</button>
             </div>
           </div>
@@ -1736,7 +1773,8 @@
           b.balance += add;
           allocations[b.id] = add;
         });
-        if (amount >= 80000 && state.survivalMode) {
+        const thresh = Number(state.creditThreshold) || 80000;
+        if (amount >= thresh && state.survivalMode) {
           state.survivalMode = false;
         }
       } else {
@@ -1935,13 +1973,15 @@
         state.syncedIds = state.syncedIds || [];
         state.pendingCredits = state.pendingCredits || [];
         state.pendingDebits = state.pendingDebits || [];
-        let newC = 0, newD = 0;
+        let newC = 0, newD = 0, largeCreditAmt = 0;
+        const thresh = Number(state.creditThreshold) || 80000;
         alerts.forEach(a => {
           if (state.syncedIds.includes(a.id)) return;
           state.syncedIds.push(a.id);
           if (a.type === 'credit') {
             state.pendingCredits.push(a);
             newC++;
+            if (a.amount >= thresh) largeCreditAmt = Math.max(largeCreditAmt, a.amount);
           } else {
             state.pendingDebits.push(a);
             newD++;
@@ -1949,7 +1989,11 @@
         });
         state.lastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         save();
-        if (newC > 0 || newD > 0) {
+        if (largeCreditAmt > 0) {
+          const lMsg = `🎉 Large credit +${fmt(largeCreditAmt)} detected (≥ ${fmt(thresh)}) — tap ✓ Split as Income to exit Survival Mode!`;
+          toast(lMsg);
+          sendNotify('NairaFlow: Large Credit Alert!', lMsg);
+        } else if (newC > 0 || newD > 0) {
           const msg = `${newC} new credit(s), ${newD} withdrawal(s) to review`;
           toast(msg);
           sendNotify('NairaFlow Bank Sync', msg);
@@ -2501,7 +2545,11 @@
             <input type="number" id="jday_${i}" value="${j.day}" min="1" max="31" placeholder="Day" style="max-width:80px;" />
             <input type="number" id="jexp_${i}" value="${j.expected}" placeholder="Amount" />
           </div>
-        `).join('');
+        `).join('') + `
+          <div style="margin-top:6px;">
+            <div class="stat-label" style="margin-bottom:3px;">Large Credit Trigger Threshold (₦) — alerts &amp; exits Survival Mode on split</div>
+            <input type="number" id="creditThresholdInp" value="${state.creditThreshold || 80000}" min="1000" />
+          </div>`;
       }
     }
 
@@ -2511,9 +2559,11 @@
         day: Math.min(31, Math.max(1, parseInt(document.getElementById(`jday_${i}`).value) || j.day)),
         expected: parseFloat(document.getElementById(`jexp_${i}`).value) || j.expected
       }));
+      const th = parseFloat(document.getElementById('creditThresholdInp')?.value);
+      if (!isNaN(th) && th >= 1000) state.creditThreshold = th;
       document.getElementById('editJobsPanel').style.display = 'none';
       save();
-      toast('Jobs updated!');
+      toast('Jobs & threshold updated!');
     }
 
     function exportData() {
