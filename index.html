@@ -567,11 +567,8 @@
         </div>
       </div>
 
-      <div id="enjoymentAlertBanner"></div>
-      <div class="grid-4" id="bucketsGrid"></div>
-
       <!-- Set exact current cash per category -->
-      <div id="adjustBalancesPanel" style="display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+      <div id="adjustBalancesPanel" style="display:none; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:12px;">
         <p class="muted" style="margin-bottom:8px;">Manually adjust the exact cash inside any category:</p>
         <div class="grid-4" id="balanceInputs"></div>
         <div style="margin-top:10px; display:flex; justify-content:flex-end; gap:8px;">
@@ -581,7 +578,7 @@
       </div>
 
       <!-- Edit Split % -->
-      <div id="editBucketsPanel" style="display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:12px;">
+      <div id="editBucketsPanel" style="display:none; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:12px;">
         <p class="muted" style="margin-bottom:8px;">How every new salary/income is automatically split (must total 100%):</p>
         <div class="grid-4" id="bucketInputs"></div>
         <div style="margin-top:10px; display:flex; justify-content:flex-end; gap:8px;">
@@ -589,6 +586,9 @@
           <button class="small primary" onclick="saveBucketRules()">Save Split %</button>
         </div>
       </div>
+
+      <div id="enjoymentAlertBanner"></div>
+      <div class="grid-4" id="bucketsGrid"></div>
     </section>
 
     <!-- 3 Jobs & Uncertain Payday Tracker -->
@@ -1916,8 +1916,11 @@
 
     // Set exact current cash balances (so user can put ₦44,201 directly into Bills/Survival today)
     function openAdjustBalances() {
+      haptic(10);
       const p = document.getElementById('adjustBalancesPanel');
       const showing = p.style.display === 'block';
+      document.getElementById('editBucketsPanel').style.display = 'none';
+      document.getElementById('newCategoryPanel').style.display = 'none';
       p.style.display = showing ? 'none' : 'block';
       if (!showing) {
         document.getElementById('balanceInputs').innerHTML = state.buckets.map((b, i) => `
@@ -2082,6 +2085,8 @@
       haptic(10);
       const p = document.getElementById('editBucketsPanel');
       const showing = p.style.display === 'block';
+      document.getElementById('adjustBalancesPanel').style.display = 'none';
+      document.getElementById('newCategoryPanel').style.display = 'none';
       p.style.display = showing ? 'none' : 'block';
       if (!showing) {
         document.getElementById('bucketInputs').innerHTML = state.buckets.map((b, i) => `
