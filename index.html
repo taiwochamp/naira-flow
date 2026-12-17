@@ -2229,11 +2229,26 @@
         if (!silent) toast('Paste your Google Apps Script URL first');
         return;
       }
+      if (!/\/exec(\?|$)/i.test(url)) {
+        if (!silent) toast('URL must be your Web App /exec link (e.g. .../exec?key=...)');
+        return;
+      }
       state.gmailUrl = url;
       if (!silent) toast('Checking Gmail alerts...');
       try {
         const res = await fetch(url);
-        const data = await res.json();
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          if (!silent) toast('Script returned HTML instead of JSON — set "Who has access" to "Anyone" in Deploy');
+          return;
+        }
+        if (data.error) {
+          if (!silent) toast(data.error);
+          return;
+        }
         const alerts = data.alerts || [];
         state.syncedIds = state.syncedIds || [];
         state.pendingCredits = state.pendingCredits || [];
@@ -2267,7 +2282,7 @@
           toast('All caught up — no new bank alerts');
         }
       } catch {
-        if (!silent) toast('Could not reach Gmail Sync URL');
+        if (!silent) toast('Could not reach URL — check internet & set "Who has access: Anyone" in Deploy');
       }
     }
 
