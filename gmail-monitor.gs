@@ -100,10 +100,11 @@ function scanBankAlerts() {
   if (newAlertsCount > 0) {
     try {
       // Privacy-safe push: no amounts or email subjects sent to ntfy.sh
-      UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPIC, {
+      const resp = UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPIC, {
         method: 'post',
         contentType: 'text/plain; charset=utf-8',
         payload: 'New bank alert. Open NairaFlow to review.',
+        muteHttpExceptions: true,
         headers: {
           'Title': 'NairaFlow',
           'Priority': 'high',
@@ -111,7 +112,10 @@ function scanBankAlerts() {
           'Click': 'https://taiwochamp.github.io/naira-flow/'
         }
       });
-    } catch (e) {}
+      props.setProperty('lastNtfyStatus', 'HTTP ' + resp.getResponseCode() + ' at ' + new Date().toISOString());
+    } catch (e) {
+      props.setProperty('lastNtfyStatus', 'Error: ' + e.message);
+    }
   }
 
   props.setProperty('alerts', JSON.stringify(existing.slice(0, 50)));
@@ -119,10 +123,11 @@ function scanBankAlerts() {
 }
 
 function testNtfy() {
-  UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPIC, {
+  const resp = UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPIC, {
     method: 'post',
     contentType: 'text/plain; charset=utf-8',
     payload: 'New bank alert. Open NairaFlow to review.',
+    muteHttpExceptions: true,
     headers: {
       'Title': 'NairaFlow Connected!',
       'Priority': 'high',
@@ -130,6 +135,7 @@ function testNtfy() {
       'Click': 'https://taiwochamp.github.io/naira-flow/'
     }
   });
+  Logger.log('ntfy response: HTTP ' + resp.getResponseCode() + ' ' + resp.getContentText());
 }
 
 function doGet(e) {

@@ -523,8 +523,12 @@
         </div>
       </div>
       <div id="gmailSetupPanel" style="display:none; margin-bottom:10px;">
-        <div class="row">
+        <div class="row" style="margin-bottom:6px;">
           <input type="text" id="gmailUrlInput" placeholder="Paste your Google Apps Script Web App URL (/exec)..." onchange="saveGmailUrl()" />
+        </div>
+        <div class="row">
+          <input type="text" id="ntfyTopicInput" placeholder="ntfy topic (e.g. nairaflow-taiwo-9921)" onchange="saveNtfyTopic()" />
+          <button class="small" style="flex:0 0 auto;" onclick="testNtfyFromApp()">🔔 Test ntfy</button>
         </div>
         <p class="muted" style="margin-top:4px;">Watches ALAT, Access, OPay &amp; Moniepoint. Self-transfers between your banks can be ignored in 1 tap below.</p>
       </div>
@@ -1658,6 +1662,8 @@
       // Gmail URL, Pending Credits (Self-Transfer Guard), and Pending Debits
       const gInp = document.getElementById('gmailUrlInput');
       if (gInp && state.gmailUrl && document.activeElement !== gInp) gInp.value = state.gmailUrl;
+      const nInp = document.getElementById('ntfyTopicInput');
+      if (nInp && state.ntfyTopic && document.activeElement !== nInp) nInp.value = state.ntfyTopic;
       if (!state.gmailUrl) {
         document.getElementById('gmailSetupPanel').style.display = 'block';
       }
@@ -2184,6 +2190,38 @@
       toast('Gmail Sync URL saved!');
     }
 
+    function saveNtfyTopic() {
+      state.ntfyTopic = document.getElementById('ntfyTopicInput').value.trim();
+      save();
+      toast('ntfy topic saved!');
+    }
+
+    async function sendNtfyPush(title, body) {
+      const topic = (state.ntfyTopic || '').trim();
+      if (!topic) return false;
+      try {
+        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+          method: 'POST',
+          headers: { 'Title': title || 'NairaFlow', 'Priority': 'high', 'Tags': 'bell' },
+          body: body || 'New bank alert. Open NairaFlow to review.'
+        });
+        return res.ok;
+      } catch {
+        return false;
+      }
+    }
+
+    async function testNtfyFromApp() {
+      const inp = document.getElementById('ntfyTopicInput');
+      const topic = (inp?.value || state.ntfyTopic || '').trim();
+      if (!topic) { toast('Enter your ntfy topic first'); return; }
+      state.ntfyTopic = topic;
+      save();
+      toast('Sending test ping to ntfy...');
+      const ok = await sendNtfyPush('NairaFlow Connected!', 'Test ping from NairaFlow — ntfy is working!');
+      toast(ok ? `✅ Sent to ntfy.sh/${topic}! Check your phone.` : '⚠️ Could not reach ntfy.sh');
+    }
+
     async function syncGmail(silent) {
       const inpVal = document.getElementById('gmailUrlInput')?.value?.trim();
       const url = inpVal || (state.gmailUrl || '').trim();
@@ -2220,6 +2258,7 @@
           const lMsg = `🎉 Large credit +${fmt(largeCreditAmt)} detected (≥ ${fmt(thresh)}) — tap ✓ Split as Income to exit Survival Mode!`;
           toast(lMsg);
           sendNotify('NairaFlow: Large Credit Alert!', lMsg);
+          sendNtfyPush('NairaFlow: Large Credit!', 'Large credit alert. Open NairaFlow to review.');
         } else if (newC > 0 || newD > 0) {
           const msg = `${newC} new credit(s), ${newD} withdrawal(s) to review`;
           toast(msg);
