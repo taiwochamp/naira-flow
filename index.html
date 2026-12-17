@@ -623,27 +623,27 @@
       </div>
       <div class="tip-row">
         <strong>1. Starting Today (Survival Mode 🚨)</strong><br/>
-        Tap <strong>✏️ Set Current Balance</strong> at the very top and enter the real cash you have left today (e.g. <code>44201</code>). It puts 100% into <em>Bills &amp; Survival</em>, pauses Enjoyment at ₦0, and shows your exact <strong>Daily Spending Limit</strong> until payday.
+        Tap <strong>✏️ Set Current Balance</strong> at the top and enter your daily spendable cash (e.g. <code>44201</code>). It updates <em>Bills &amp; Survival</em> without clearing your locked Rent/Loan/Emergency savings, and shows <code>Cash ÷ Days = Daily Limit</code>. Use the slider or date picker to pick a conservative payday estimate!
       </div>
       <div class="tip-row">
-        <strong>2. What Happens When You Spend 💸</strong><br/>
-        Logging a spend (manually or from Gmail) subtracts from that bucket. <em>Smart rule:</em> If you pick <em>Data</em> or <em>Enjoyment</em> when that bucket has ₦0, it automatically pulls the difference from <strong>Bills &amp; Survival</strong> so your <strong>Safe to Spend</strong> ALWAYS matches your real bank balance!
+        <strong>2. What Goes Where (Food &amp; Spending) 💸</strong><br/>
+        <strong>Everyday Food &amp; Groceries</strong> → <em>Bills &amp; Survival</em>. <strong>Treats / Eating Out</strong> (shawarma, outings) → <em>Enjoyment</em>. If you spend from an empty bucket (like <em>Data</em>), it pulls from <em>Bills &amp; Survival</em> so your <strong>Safe to Spend</strong> always matches your real bank balance.
       </div>
       <div class="tip-row">
         <strong>3. Moving Cash Between Your 4 Banks ⇄</strong><br/>
-        Transferring ₦10k from <strong>Access/ALAT → OPay</strong> triggers a Debit alert and a Credit alert in Gmail. Tap <strong>⇄ Self-Transfer</strong> on both so NairaFlow ignores the internal move and never double-counts your money!
+        Transferring from <strong>Access/ALAT → OPay</strong> triggers a Debit and Credit alert. NairaFlow detects matching pairs—tap <strong>✓ Confirm Pair (1 Tap)</strong> (or <strong>⇄ Self-Transfer</strong>) so internal moves never double-count.
       </div>
       <div class="tip-row">
         <strong>4. When a Real Salary Lands 💼</strong><br/>
-        Tap <strong>✓ Split as Income</strong> (or <strong>+ Log</strong> on a Job). That automatically exits Survival Mode and divides your paycheck: <strong>54% Locked</strong> (Rent 26% + Buffer 14% + Loan 14% → leave inside ALAT/Access) and <strong>46% Safe to Spend</strong> (Bills 26% + Data 5% + Family 7% + Enjoyment 8%).
+        Tap <strong>✓ Split as Income</strong> (or <strong>+ Log</strong> on ReelFruit / TechClout / Eleba). That exits Survival Mode and divides your paycheck: <strong>54% Locked</strong> (Rent 26% + Buffer 14% + Loan 14% in ALAT/Access) and <strong>46% Safe to Spend</strong>.
       </div>
       <div class="tip-row">
-        <strong>5. How Loan Debt Drops (₦150k → ₦0) 📉</strong><br/>
-        Salary splits store cash inside your <em>Loan Repayment</em> bucket. When you actually transfer money to pay the lender and log that debit under <strong>Loan Repayment</strong>, both the bucket AND your <strong>Remaining Loan Debt</strong> drop automatically!
+        <strong>5. Gemini AI (Text, 🎙️ Voice &amp; 📷 Screenshots) 🧠</strong><br/>
+        Ask anything or attach a receipt/alert image. Whenever Gemini suggests logging a spend or changing a goal, it shows a <strong>✓ Confirm / ✕ Cancel</strong> banner first—nothing changes until you approve. Old chats are saved under <strong>📜 Past Chats</strong>.
       </div>
       <div class="tip-row">
-        <strong>6. Made a Mistake? Tap ✕ to Undo</strong><br/>
-        Every entry in <em>Credits</em> and <em>Debits</em> has an <strong>✕</strong> button that deletes the log and restores the exact Naira back to the bucket(s) it came from.
+        <strong>6. Auto Cloud Backup &amp; Safe Restore ☁️</strong><br/>
+        Once your GitHub token is linked in <strong>☁️ Cloud Sync</strong>, every change auto-saves to a private Secret Gist. Restoring shows the backup date first and keeps an <strong>↩️ Undo Last Restore</strong> snapshot. Made a single log mistake? Tap <strong>✕</strong> on it to undo!
       </div>
     </div>
   </div>
@@ -796,14 +796,14 @@
         title: '🚨 Survival Mode — What Affects What',
         html: `
           <div class="tip-row"><strong>What it is:</strong> Your tight-cash shield when waiting on an uncertain salary.</div>
-          <div class="tip-row"><strong>✏️ Setting Current Balance:</strong> Puts 100% of your real bank cash today (e.g. ₦44,201) into <em>Bills &amp; Survival</em> and sets Locked/Enjoyment buckets to ₦0 so nothing is falsely split.</div>
-          <div class="tip-row"><strong>🎚️ Interactive Days Slider:</strong> Drag between 7–35 days to see your exact <strong>Daily Spending Cap (₦/day)</strong> and how much you have left to spend <em>today</em>.</div>
+          <div class="tip-row"><strong>✏️ Set Current Balance:</strong> Updates <em>Bills &amp; Survival</em> with your real daily cash today (e.g. ₦44,201) while keeping your locked Rent, Buffer &amp; Loan savings untouched.</div>
+          <div class="tip-row"><strong>📅 Formula &amp; Date Estimate:</strong> Shows <code>Available Cash ÷ Days = Daily Limit</code> with a target date labeled <em>(Est.)</em>. Drag the 7–35 day slider or pick a conservative date if payday is uncertain.</div>
           <div class="tip-row"><strong>🔄 Auto-Exit:</strong> Logging a real salary (≥ ₦80k) automatically exits Survival Mode and starts funding your ₦600k Rent &amp; ₦150k Loan!</div>`
       },
       safe: {
         title: '💳 Safe to Spend — Cause & Effect',
         html: `
-          <div class="tip-row"><strong>What it combines:</strong> <em>Bills &amp; Survival</em> + <em>Data</em> + <em>Family</em> + <em>Enjoyment</em>.</div>
+          <div class="tip-row"><strong>What it combines:</strong> <em>Bills &amp; Survival</em> (daily food, transport, utilities) + <em>Data</em> + <em>Family</em> + <em>Enjoyment</em>.</div>
           <div class="tip-row"><strong>⬆️ Goes UP when:</strong> You set your current balance, or 46% of a new salary flows in.</div>
           <div class="tip-row"><strong>⬇️ Goes DOWN when:</strong> You log any daily spend or confirm a Gmail withdrawal.</div>
           <div class="tip-row"><strong>💡 Why it matters:</strong> Never mixes with your ₦600k Rent or Loan money!</div>`
@@ -819,7 +819,7 @@
       enjoyment: {
         title: '🍔 Enjoyment Left — Flex Control',
         html: `
-          <div class="tip-row"><strong>What it is:</strong> Your guilt-free enjoyment cap (8% of salaries; ₦0 during Survival Mode).</div>
+          <div class="tip-row"><strong>What goes here:</strong> Treats, eating out (shawarma, pizza, restaurants), outings, and entertainment—<em>not</em> everyday groceries/cooking (those go in <strong>Bills &amp; Survival</strong>).</div>
           <div class="tip-row"><strong>⬇️ If you spend beyond ₦0:</strong> Any extra enjoyment spend spills over and eats directly into your <em>Bills &amp; Survival</em> cash, shrinking your daily survival allowance!</div>`
       },
       income: {
@@ -843,19 +843,22 @@
       gmail: {
         title: '📩 Gmail Bank Sync & Self-Transfers',
         html: `
-          <div class="tip-row"><strong>Auto-checks:</strong> ALAT, Access, OPay &amp; Moniepoint alerts every time you open the app.</div>
-          <div class="tip-row"><strong>⇄ Self-Transfer Button:</strong> When you move ₦10k from Access → OPay, Gmail sees 1 Debit + 1 Credit. Tap <strong>⇄ Self-Transfer</strong> on those internal moves so your totals stay 100% accurate!</div>`
+          <div class="tip-row"><strong>Per-Email Tracking:</strong> Reads every new email individually (even in grouped bank threads) for ALAT, Access, OPay &amp; Moniepoint, and ignores duplicate syncs.</div>
+          <div class="tip-row"><strong>⇄ 1-Tap Pair Match:</strong> When you move cash from Access/ALAT → OPay, NairaFlow spots the matching Debit + Credit and lets you tap <strong>✓ Confirm Pair (1 Tap)</strong> to clear both without changing your balances.</div>
+          <div class="tip-row"><strong>🔔 Private Push:</strong> ntfy alerts only say <em>"New bank alert"</em>—never exposing your amounts publicly.</div>`
       },
       buckets: {
         title: '🗂️ Your 7 Buckets — Interactive Controls',
         html: `
-          <div class="tip-row"><strong>Tap "- Spend" on any bucket:</strong> Immediately selects that bucket and jumps to the Spend box.</div>
+          <div class="tip-row"><strong>Where Food Goes:</strong> Everyday food, groceries &amp; cooking → <strong>Bills &amp; Survival</strong>. Treats &amp; eating out → <strong>Enjoyment</strong>.</div>
+          <div class="tip-row"><strong>Tap "− Spend" on any bucket:</strong> Immediately selects that bucket and jumps to the Spend box.</div>
           <div class="tip-row"><strong>Smart Spillover:</strong> If you spend ₦1,500 on <em>Data</em> while <em>Data</em> is at ₦0, NairaFlow automatically pulls the ₦1,500 from <em>Bills &amp; Survival</em> so your total cash always matches your real bank balance!</div>`
       },
       spend: {
         title: '💸 Logging Spends — What It Affects',
         html: `
-          <div class="tip-row"><strong>Instant effects:</strong> Deducts from the chosen bucket (spilling over to <em>Bills &amp; Survival</em> if that bucket is empty), updates <em>Spent Today</em> in Survival Mode, and adds a red entry to <em>Debits</em>.</div>`
+          <div class="tip-row"><strong>Food Rule:</strong> Everyday meals &amp; groceries go under <em>Bills &amp; Survival</em>; restaurant treats go under <em>Enjoyment</em>.</div>
+          <div class="tip-row"><strong>Instant effects:</strong> Deducts from the chosen bucket (spilling over to <em>Bills &amp; Survival</em> if empty), updates <em>Spent Today</em> in Survival Mode, and adds a red entry to <em>Debits</em>.</div>`
       },
       payday: {
         title: '➕ Logging Money In — Split vs Single Bucket',
@@ -864,15 +867,17 @@
           <div class="tip-row"><strong>Only → Bills &amp; Survival:</strong> Use when someone sends small cash for upkeep/food that shouldn't split into Rent/Loan.</div>`
       },
       jobs: {
-        title: '💼 3 Uncertain Paydays',
+        title: '💼 Your 3 Jobs (ReelFruit, TechClout, Eleba)',
         html: `
           <div class="tip-row"><strong>+ Log button:</strong> 1-tap logs that job's expected salary and splits it across your 7 buckets.</div>
-          <div class="tip-row"><strong>Edit Jobs:</strong> Rename jobs or adjust expected pay anytime—dropdowns update automatically.</div>`
+          <div class="tip-row"><strong>Edit Jobs:</strong> Rename jobs, set payday date (e.g. 25th, 30th, 13th), or adjust expected pay anytime.</div>`
       },
       advisor: {
-        title: '🧠 Smart Advisor — Live Math',
+        title: '🧠 Gemini AI Advisor — Voice, Image & Control',
         html: `
-          <div class="tip-row"><strong>Ask real numbers:</strong> Type <em>"Can I spend 7500 on outing?"</em> or tap any quick chip—it checks your live Enjoyment cap, 21-day survival pace, and ₦600k rent shortfall before answering!</div>`
+          <div class="tip-row"><strong>Text, 🎙️ Voice &amp; 📷 Screenshots:</strong> Ask anything, speak hands-free, or upload a receipt/bank alert image for Gemini to analyze.</div>
+          <div class="tip-row"><strong>✓ Confirm Before Action:</strong> When Gemini wants to log a spend, log income, or update a goal, it always shows a <strong>✓ Confirm / ✕ Cancel</strong> banner first—nothing changes without your tap!</div>
+          <div class="tip-row"><strong>📜 Past Chats:</strong> Tapping <em>Clear</em> archives your chat so you can revisit or restore it anytime.</div>`
       },
       history: {
         title: '📜 Credits, Debits & 1-Tap Undo (✕)',
