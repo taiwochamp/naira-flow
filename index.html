@@ -643,6 +643,7 @@
 
     <!-- TAB 4: ACTIVITY -->
     <div class="tab-panel" id="tab-activity">
+    <section class="card" id="monthCompareBox"></section>
     <!-- Separate Credits & Debits with Filters, Sorting, Debit Analytics & 1-Tap Undo -->
     <section class="grid-2">
       <div class="card">
@@ -2252,6 +2253,36 @@
         chipsEl.innerHTML = available.slice(0, 4).map(s =>
           `<span class="chip" data-q="${s.q.replace(/"/g, '&quot;')}" onclick="askChip(this)">${s.label}</span>`
         ).join('');
+      }
+
+      // Month-over-Month Summary
+      const mcb = document.getElementById('monthCompareBox');
+      if (mcb) {
+        const lastM = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
+        const lastY = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+        const thisIn = monthCredits.reduce((s, t) => s + t.amount, 0);
+        const thisOut = monthDebits.reduce((s, t) => s + Math.abs(t.amount), 0);
+        const lastIn = state.transactions.filter(t => { const d = new Date(t.date); return t.amount > 0 && !t.isAdjustment && d.getMonth() === lastM && d.getFullYear() === lastY; }).reduce((s, t) => s + t.amount, 0);
+        const lastOut = state.transactions.filter(t => { const d = new Date(t.date); return t.amount < 0 && d.getMonth() === lastM && d.getFullYear() === lastY; }).reduce((s, t) => s + Math.abs(t.amount), 0);
+        const thisNet = thisIn - thisOut;
+        const lastNet = lastIn - lastOut;
+        mcb.innerHTML = `
+          <div class="card-title" style="margin-bottom:8px;">
+            <span>📅 Month-over-Month Summary</span>
+            <span class="muted">${now.toLocaleString('en-NG', { month: 'short', year: 'numeric' })}</span>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:0.82rem;">
+              <strong>This Month</strong><br/>
+              In: <span style="color:var(--accent); font-weight:700;">+${fmt(thisIn)}</span> • Out: <span style="color:var(--danger); font-weight:700;">−${fmt(thisOut)}</span><br/>
+              Net: <strong style="color:${thisNet >= 0 ? 'var(--accent)' : 'var(--danger)'};">${thisNet >= 0 ? '+' : '−'}${fmt(Math.abs(thisNet))}</strong>
+            </div>
+            <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:0.82rem;">
+              <strong>Last Month</strong><br/>
+              In: <span style="color:var(--accent); font-weight:700;">+${fmt(lastIn)}</span> • Out: <span style="color:var(--danger); font-weight:700;">−${fmt(lastOut)}</span><br/>
+              Net: <strong style="color:${lastNet >= 0 ? 'var(--accent)' : 'var(--danger)'};">${lastNet >= 0 ? '+' : '−'}${fmt(Math.abs(lastNet))}</strong>
+            </div>
+          </div>`;
       }
 
       // Chat & Gemini indicator
