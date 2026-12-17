@@ -836,18 +836,76 @@
     </div>
   </div>
 
-  <!-- Settings Modal (Gmail, ntfy, Cloud, Notifications, Backup/Restore) -->
+  <!-- Comprehensive Settings Modal (All Internal Controls, Defaults & Sync) -->
   <div id="settingsModal" onclick="if(event.target===this) closeSettingsModal()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:110; align-items:center; justify-content:center; padding:16px;">
-    <div class="card" style="max-width:460px; width:100%; max-height:86vh; overflow-y:auto;">
+    <div class="card" style="max-width:500px; width:100%; max-height:88vh; overflow-y:auto;">
       <div class="card-title">
-        <span>⚙️ Settings &amp; Sync</span>
-        <button class="small" onclick="closeSettingsModal()">Done</button>
+        <span>⚙️ App Settings &amp; Controls</span>
+        <button class="small" onclick="closeSettingsModal()">Close</button>
+      </div>
+
+      <div class="tip-row">
+        <div style="font-weight:700; margin-bottom:6px;">🚨 Survival Mode &amp; Daily Pace</div>
+        <div class="row" style="margin-bottom:6px;">
+          <select id="setSurvivalMode">
+            <option value="on">Survival Mode: ON</option>
+            <option value="off">Standard Auto-Split Mode</option>
+          </select>
+          <input type="number" id="setSurvivalDays" min="1" max="60" placeholder="Days (21)" />
+          <input type="date" id="setSurvivalDate" title="Optional target date" />
+        </div>
+        <p class="muted">Stretches your Safe-to-Spend cash over these days. Switching to Standard Mode resumes normal category caps.</p>
+      </div>
+
+      <div class="tip-row">
+        <div style="font-weight:700; margin-bottom:6px;">🏠 Rent &amp; 📉 Loan Goals</div>
+        <div class="row" style="margin-bottom:6px;">
+          <div>
+            <div class="stat-label">Rent Target (₦)</div>
+            <input type="number" id="setRentTarget" min="0" />
+          </div>
+          <div>
+            <div class="stat-label">Months Left</div>
+            <input type="number" id="setRentMonths" min="1" max="36" />
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:6px;">
+          <div>
+            <div class="stat-label">Total Loan Size (₦)</div>
+            <input type="number" id="setLoanInitial" min="0" />
+          </div>
+          <div>
+            <div class="stat-label">Remaining Debt (₦)</div>
+            <input type="number" id="setLoanRemaining" min="0" />
+          </div>
+        </div>
+        <p class="muted">Updates your Rent countdown and Loan payoff progress trackers on Home.</p>
+      </div>
+
+      <div class="tip-row">
+        <div style="font-weight:700; margin-bottom:6px;">💼 Large Credit Trigger &amp; Splits</div>
+        <div class="row" style="margin-bottom:6px;">
+          <input type="number" id="setCreditThreshold" min="1000" placeholder="80000" />
+          <button class="small" style="flex:0 0 auto;" onclick="closeSettingsModal(); switchTab('buckets'); toggleEditBuckets();">Edit Split %</button>
+          <button class="small" style="flex:0 0 auto;" onclick="closeSettingsModal(); switchTab('buckets'); toggleEditJobs();">Edit Sources</button>
+        </div>
+        <p class="muted">Credits at or above this threshold fire an alert and automatically exit Survival Mode when split.</p>
+      </div>
+
+      <div class="tip-row">
+        <div style="font-weight:700; margin-bottom:6px;">🧠 Gemini AI Controls</div>
+        <input type="password" id="setGeminiKey" placeholder="Gemini API Key (AIza...)" style="margin-bottom:6px;" />
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; margin-bottom:6px; cursor:pointer;">
+          <input type="checkbox" id="setAiCanEditSettings" style="width:auto;" checked />
+          <span>Allow Gemini to propose settings &amp; goal changes (always asks to confirm)</span>
+        </label>
+        <p class="muted">Saved only on your phone. Lets Gemini answer questions, read receipts, and update settings.</p>
       </div>
 
       <div class="tip-row">
         <div style="font-weight:700; margin-bottom:6px;">📩 Gmail Bank Alert Sync</div>
         <input type="text" id="gmailUrlInput" placeholder="Paste your Apps Script Web App URL (/exec?key=...)" onchange="saveGmailUrl()" style="margin-bottom:6px;" />
-        <p class="muted">Watches your bank alerts. Self-transfers can be cleared in 1 tap on Home.</p>
+        <p class="muted">Connects your Apps Script feed to import bank credits &amp; withdrawals automatically.</p>
       </div>
 
       <div class="tip-row">
@@ -857,17 +915,22 @@
           <button class="small" style="flex:0 0 auto;" onclick="testNtfyFromApp()">Test ntfy</button>
         </div>
         <button class="small" id="notifyBtn" onclick="enableNotifications()">Enable Browser Notifications</button>
+        <p class="muted" style="margin-top:4px;">Sends privacy-safe push alerts to your phone via ntfy.sh and your browser.</p>
       </div>
 
       <div class="tip-row">
-        <div style="font-weight:700; margin-bottom:6px;">☁️ Cloud &amp; File Backup</div>
+        <div style="font-weight:700; margin-bottom:6px;">☁️ Cloud Backup &amp; Data Reset</div>
         <div class="row">
-          <button class="small primary" onclick="closeSettingsModal(); openCloudModal();">☁️ Cloud Sync (Gist)</button>
+          <button class="small primary" onclick="closeSettingsModal(); openCloudModal();">☁️ Cloud Sync</button>
           <button class="small" onclick="exportData()">Export JSON</button>
           <button class="small" onclick="document.getElementById('importFile').click()">Restore JSON</button>
+          <button class="small danger" onclick="closeSettingsModal(); askReset();">Reset</button>
           <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
         </div>
+        <p class="muted" style="margin-top:4px;">Back up to a private Secret Gist, export a local file, or reset balances while keeping links &amp; sources.</p>
       </div>
+
+      <button class="primary" style="width:100%;" onclick="saveAllSettings()">✓ Save All Settings</button>
     </div>
   </div>
 
@@ -1174,11 +1237,47 @@
 
     function openSettingsModal() {
       haptic(10);
+      document.getElementById('setSurvivalMode').value = state.survivalMode ? 'on' : 'off';
+      document.getElementById('setSurvivalDays').value = state.survivalDays || 21;
+      document.getElementById('setSurvivalDate').value = state.survivalTargetDate || '';
+      document.getElementById('setRentTarget').value = state.rentGoal?.target ?? 500000;
+      document.getElementById('setRentMonths').value = state.rentGoal?.monthsLeft ?? 4;
+      document.getElementById('setLoanInitial').value = state.loanGoal?.initial ?? 100000;
+      document.getElementById('setLoanRemaining').value = state.loanGoal?.remaining ?? 100000;
+      document.getElementById('setCreditThreshold').value = state.creditThreshold || 80000;
+      document.getElementById('setGeminiKey').value = state.geminiKey || '';
+      document.getElementById('setAiCanEditSettings').checked = state.aiCanEditSettings !== false;
+      document.getElementById('gmailUrlInput').value = state.gmailUrl || '';
+      document.getElementById('ntfyTopicInput').value = state.ntfyTopic || '';
       document.getElementById('settingsModal').style.display = 'flex';
     }
 
     function closeSettingsModal() {
       document.getElementById('settingsModal').style.display = 'none';
+    }
+
+    function saveAllSettings() {
+      haptic(16);
+      state.survivalMode = document.getElementById('setSurvivalMode').value === 'on';
+      state.survivalDays = Math.max(1, parseInt(document.getElementById('setSurvivalDays').value) || 21);
+      state.survivalTargetDate = document.getElementById('setSurvivalDate').value || '';
+      const rt = parseFloat(document.getElementById('setRentTarget').value);
+      const rm = Math.max(1, parseInt(document.getElementById('setRentMonths').value) || 4);
+      state.rentGoal = { target: isNaN(rt) ? 500000 : Math.max(0, rt), monthsLeft: rm };
+      const li = parseFloat(document.getElementById('setLoanInitial').value);
+      const lr = parseFloat(document.getElementById('setLoanRemaining').value);
+      const rem = isNaN(lr) ? (state.loanGoal?.remaining ?? 0) : Math.max(0, lr);
+      const init = isNaN(li) ? Math.max(rem, state.loanGoal?.initial ?? rem) : Math.max(rem, li);
+      state.loanGoal = { initial: init, remaining: rem };
+      const th = parseFloat(document.getElementById('setCreditThreshold').value);
+      if (!isNaN(th) && th >= 1000) state.creditThreshold = th;
+      state.geminiKey = document.getElementById('setGeminiKey').value.trim();
+      state.aiCanEditSettings = document.getElementById('setAiCanEditSettings').checked;
+      state.gmailUrl = document.getElementById('gmailUrlInput').value.trim();
+      state.ntfyTopic = document.getElementById('ntfyTopicInput').value.trim();
+      closeSettingsModal();
+      save();
+      toast('✅ All settings saved!');
     }
 
     function switchLogMode(mode) {
@@ -2749,6 +2848,15 @@
         rentGoal: state.rentGoal,
         loanGoal: state.loanGoal,
         jobs: state.jobs,
+        settings: {
+          survivalMode: !!state.survivalMode,
+          survivalDays: state.survivalDays || 21,
+          survivalTargetDate: state.survivalTargetDate || '',
+          creditThreshold: state.creditThreshold || 80000,
+          ntfyTopic: state.ntfyTopic || '',
+          gmailConnected: !!state.gmailUrl,
+          aiCanEditSettings: state.aiCanEditSettings !== false
+        },
         nextExpectedPayday: nextJob ? { name: nextJob.name, dayOfMonth: nextJob.day, daysUntil: nextDays, expected: nextJob.expected } : null,
         pendingAlerts: {
           credits: (state.pendingCredits || []).slice(0, 5),
@@ -2834,6 +2942,11 @@
     }
 
     function queueAiAction(act, sourceTag) {
+      const settingActions = ['set_balance', 'set_rent', 'set_loan', 'survival', 'set_days', 'set_threshold', 'set_ntfy', 'set_gmail_url', 'add_category', 'add_sub', 'add_income_source', 'set_splits'];
+      if (state.aiCanEditSettings === false && settingActions.includes(act.action)) {
+        toast('Gemini settings control is disabled in ⚙️ Settings');
+        return;
+      }
       let label = '';
       if (act.action === 'spend' && act.amount > 0) {
         const b = state.buckets.find(x => x.id === act.bucket) || state.buckets.find(x => x.id === 'bills');
@@ -2850,6 +2963,21 @@
         label = `Turn Survival Mode ${act.enabled ? 'ON' : 'OFF'}?`;
       } else if (act.action === 'set_days' && act.days > 0) {
         label = `Set Survival stretch to ${act.days} days?`;
+      } else if (act.action === 'set_threshold' && act.amount >= 1000) {
+        label = `Set Large Credit Threshold to ${fmt(act.amount)}?`;
+      } else if (act.action === 'set_ntfy' && act.topic) {
+        label = `Set ntfy topic to "${act.topic}"?`;
+      } else if (act.action === 'set_gmail_url' && act.url) {
+        label = `Update Gmail Sync URL?`;
+      } else if (act.action === 'add_category' && act.name) {
+        label = `Create category "${act.name}"?`;
+      } else if (act.action === 'add_sub' && act.bucket && act.sub) {
+        const b = state.buckets.find(x => x.id === act.bucket);
+        label = `Add subcategory "${act.sub}" to ${b ? b.name : act.bucket}?`;
+      } else if (act.action === 'add_income_source' && act.name) {
+        label = `Add income source "${act.name}" (${fmt(act.expected || 50000)})?`;
+      } else if (act.action === 'set_splits' && act.splits) {
+        label = `Update category split percentages?`;
       }
       if (label) state.pendingAiAction = { act, label, sourceTag };
     }
@@ -2883,7 +3011,50 @@
         toast(`✓ Survival Mode ${state.survivalMode ? 'ON' : 'OFF'}`);
       } else if (act.action === 'set_days' && act.days > 0) {
         state.survivalDays = act.days;
+        state.survivalTargetDate = '';
         toast(`✓ Survival stretch set to ${act.days} days`);
+      } else if (act.action === 'set_threshold' && act.amount >= 1000) {
+        state.creditThreshold = act.amount;
+        toast(`✓ Credit threshold set to ${fmt(act.amount)}`);
+      } else if (act.action === 'set_ntfy' && act.topic) {
+        state.ntfyTopic = String(act.topic).trim();
+        toast(`✓ ntfy topic updated`);
+      } else if (act.action === 'set_gmail_url' && act.url) {
+        state.gmailUrl = String(act.url).trim();
+        toast(`✓ Gmail Sync URL updated`);
+      } else if (act.action === 'add_category' && act.name) {
+        state.buckets.push({
+          id: 'cat_' + Date.now(),
+          name: act.name,
+          pct: 0,
+          balance: 0,
+          color: '#059669',
+          locked: act.type === 'locked',
+          nonNegotiable: act.type === 'nonneg',
+          monthlyTarget: act.target > 0 ? act.target : undefined,
+          bank: act.type === 'locked' ? 'Locked Savings' : (act.type === 'nonneg' ? 'Protected in Survival' : 'Spendable'),
+          subs: Array.isArray(act.subs) && act.subs.length ? act.subs : ['General'],
+          custom: true
+        });
+        toast(`✓ Created category "${act.name}"`);
+      } else if (act.action === 'add_sub' && act.bucket && act.sub) {
+        const b = state.buckets.find(x => x.id === act.bucket);
+        if (b) {
+          b.subs = b.subs || [];
+          if (!b.subs.includes(act.sub)) b.subs.push(act.sub);
+          toast(`✓ Added "${act.sub}"`);
+        }
+      } else if (act.action === 'add_income_source' && act.name) {
+        state.jobs.push({ name: act.name, day: Math.min(31, Math.max(1, parseInt(act.day) || 25)), expected: Number(act.expected) || 50000 });
+        toast(`✓ Added income source "${act.name}"`);
+      } else if (act.action === 'set_splits' && act.splits) {
+        const sum = Object.values(act.splits).reduce((s, v) => s + (Number(v) || 0), 0);
+        if (Math.round(sum) === 100) {
+          state.buckets.forEach(b => { if (act.splits[b.id] !== undefined) b.pct = Number(act.splits[b.id]) || 0; });
+          toast('✓ Category split % updated');
+        } else {
+          toast(`Split % must total 100% (got ${sum}%)`);
+        }
       }
       state.pendingAiAction = null;
       save();
@@ -2929,7 +3100,13 @@
 - Set rent goal: {"action":"set_rent","target":600000,"monthsLeft":4}
 - Set loan remaining: {"action":"set_loan","remaining":100000}
 - Toggle survival mode: {"action":"survival","enabled":true}
-- Set survival days: {"action":"set_days","days":14}`;
+- Set survival days: {"action":"set_days","days":14}
+- Set large credit threshold: {"action":"set_threshold","amount":100000}
+- Set ntfy topic: {"action":"set_ntfy","topic":"my-topic"}
+- Add category: {"action":"add_category","name":"Health","type":"spendable|nonneg|locked","subs":["Clinic"]}
+- Add subcategory: {"action":"add_sub","bucket":"${bucketIds}","sub":"Sub Name"}
+- Add income source: {"action":"add_income_source","name":"Side Gig","day":15,"expected":50000}
+- Update split % (must sum 100): {"action":"set_splits","splits":{"rent":24,"loan":20}}`;
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
