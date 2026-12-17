@@ -167,9 +167,63 @@ function testNtfy() {
   Logger.log('ntfy response: HTTP ' + resp.getResponseCode() + ' ' + resp.getContentText());
 }
 
+function ingestWebhookAlert(title, text, from) {
+  const cleanTitle = String(title || '').trim();
+  const cleanText = String(text || '').trim();
+  const cleanFrom = String(from || cleanTitle || 'Gmail Notification').trim();
+  const combined = `${cleanTitle}\n${cleanText}`.trim();
+
+  if (!combined) {
+    return { ok: false, added: false, reason: 'empty_payload' };
+  }
+
+  const bucket5Min = Math.floor(Date.now() / (5 * 60 * 1000));
+  const dedupId = 'push_' + bucket5Min + '_' + hashAlertText(`${cleanTitle}|${cleanText.slice(0, 160)}`);
+  const nowIso = new Date().toISOString();
+
+  const alert = parseAlertMessage(dedupId, cleanFrom, cleanTitle || 'Bank Alert', combined, nowIso, 0);
+  if (!alert) {
+    return { ok: true, added: false, reason: 'ignored_or_unrecognized' };
+  }
+
+  const props = PropertiesService.getScriptProperties();
+  const existing = safeJsonParse(props.getProperty('alerts'), []);
+  const processed = safeJsonParse(props.getProperty('processedMsgIds'), []);
+
+  if (processed.includes(dedupId) || existing.some(a => a && a.id === dedupId)) {
+    return { ok: true, added: false, reason: 'duplicate', alert };
+  }
+
+  const merged = [alert, ...existing].slice(0, 50);
+  const nextProcessed = [dedupId, ...processed].slice(0, 300);
+  props.setProperty('alerts', JSON.stringify(merged));
+  props.setProperty('processedMsgIds', JSON.stringify(nextProcessed));
+
+  if (NTFY_TOPIC && typeof UrlFetchApp !== 'undefined') {
+    try {
+      UrlFetchApp.fetch(`https://ntfy.sh/${NTFY_TOPIC}`, {
+        method: 'post',
+        payload: 'New bank alert. Open NairaFlow to review.',
+        headers: {
+          'Title': 'NairaFlow Alert',
+          'Priority': 'high',
+          'Tags': 'bank,moneybag'
+        }
+      });
+    } catch (err) {}
+  }
+
+  return { ok: true, added: true, alert };
+}
+
 function doGet(e) {
   if (!SYNC_KEY || !e || !e.parameter || e.parameter.key !== SYNC_KEY) {
     return ContentService.createTextOutput(JSON.stringify({ error: 'Unauthorized: Configure SYNC_KEY in script and pass ?key=...' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  if (e.parameter.text || e.parameter.title) {
+    const result = ingestWebhookAlert(e.parameter.title || '', e.parameter.text || '', e.parameter.from || '');
+    return ContentService.createTextOutput(JSON.stringify(result))
       .setMimeType(ContentService.MimeType.JSON);
   }
   const props = PropertiesService.getScriptProperties();
@@ -214,54 +268,11 @@ function doPost(e) {
       .setMimeType(ContentService.MimeType.JSON);
   }
 
-  const title = String(payload.title || (e && e.parameter && e.parameter.title) || '').trim();
-  const text = String(payload.text || payload.body || (e && e.parameter && e.parameter.text) || '').trim();
-  const from = String(payload.from || (e && e.parameter && e.parameter.from) || title || 'Gmail Notification').trim();
-  const combined = `${title}\n${text}`.trim();
+  const title = payload.title || (e && e.parameter && e.parameter.title) || '';
+  const text = payload.text || payload.body || (e && e.parameter && e.parameter.text) || '';
+  const from = payload.from || (e && e.parameter && e.parameter.from) || '';
 
-  if (!combined) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: false, added: false, reason: 'empty_payload' }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-
-  const bucket5Min = Math.floor(Date.now() / (5 * 60 * 1000));
-  const dedupId = 'push_' + bucket5Min + '_' + hashAlertText(`${title}|${text.slice(0, 160)}`);
-  const nowIso = new Date().toISOString();
-
-  const alert = parseAlertMessage(dedupId, from, title || 'Bank Alert', combined, nowIso, 0);
-  if (!alert) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: true, added: false, reason: 'ignored_or_unrecognized' }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-
-  const props = PropertiesService.getScriptProperties();
-  const existing = safeJsonParse(props.getProperty('alerts'), []);
-  const processed = safeJsonParse(props.getProperty('processedMsgIds'), []);
-
-  if (processed.includes(dedupId) || existing.some(a => a && a.id === dedupId)) {
-    return ContentService.createTextOutput(JSON.stringify({ ok: true, added: false, reason: 'duplicate', alert }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-
-  const merged = [alert, ...existing].slice(0, 50);
-  const nextProcessed = [dedupId, ...processed].slice(0, 300);
-  props.setProperty('alerts', JSON.stringify(merged));
-  props.setProperty('processedMsgIds', JSON.stringify(nextProcessed));
-
-  if (NTFY_TOPIC && typeof UrlFetchApp !== 'undefined') {
-    try {
-      UrlFetchApp.fetch(`https://ntfy.sh/${NTFY_TOPIC}`, {
-        method: 'post',
-        payload: 'New bank alert. Open NairaFlow to review.',
-        headers: {
-          'Title': 'NairaFlow Alert',
-          'Priority': 'high',
-          'Tags': 'bank,moneybag'
-        }
-      });
-    } catch (err) {}
-  }
-
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, added: true, alert }))
+  const result = ingestWebhookAlert(title, text, from);
+  return ContentService.createTextOutput(JSON.stringify(result))
     .setMimeType(ContentService.MimeType.JSON);
 }
