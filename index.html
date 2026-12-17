@@ -1016,6 +1016,7 @@
       const lockedTotal = lockedBuckets.reduce((s, b) => s + b.balance, 0);
       const safeTotal = safeBuckets.reduce((s, b) => s + b.balance, 0);
       const grandTotal = lockedTotal + safeTotal;
+      const now = new Date();
       const sDays = state.survivalTargetDate
         ? Math.max(1, Math.ceil((new Date(state.survivalTargetDate + 'T23:59:59') - now) / 86400000))
         : (state.survivalDays || 21);
@@ -1026,7 +1027,6 @@
       const targetDateStr = targetDateObj.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' });
       const targetIso = targetDateObj.toISOString().slice(0, 10);
 
-      const now = new Date();
       const spentToday = state.transactions
         .filter(t => {
           if (t.amount >= 0) return false;
