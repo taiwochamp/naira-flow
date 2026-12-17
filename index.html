@@ -7,26 +7,27 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
-  <meta name="theme-color" content="#10b981" />
+  <meta name="theme-color" content="#059669" />
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
-      --bg: #0b0f14;
-      --surface: #131a22;
-      --surface-2: #1a232e;
-      --border: #263241;
-      --text: #eef2f6;
-      --muted: #8b9bb0;
-      --accent: #10b981;
-      --accent-soft: rgba(16, 185, 129, 0.14);
-      --warn: #f59e0b;
-      --warn-soft: rgba(245, 158, 11, 0.14);
-      --danger: #ef4444;
-      --danger-soft: rgba(239, 68, 68, 0.14);
-      --blue: #3b82f6;
-      --purple: #a855f7;
-      --pink: #ec4899;
-      --radius: 14px;
+      --bg: #f2f5fa;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #059669;
+      --accent-soft: #d1fae5;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --blue: #2563eb;
+      --purple: #7c3aed;
+      --pink: #db2777;
+      --radius: 16px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -34,29 +35,36 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
-      padding-bottom: 80px;
+      padding-bottom: 92px;
     }
     header {
-      background: rgba(19, 26, 34, 0.92);
-      backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       flex-wrap: wrap;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
     }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.05rem; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.08rem; color: var(--text); }
+    .brand-logo {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff; display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 1rem; box-shadow: 0 3px 8px rgba(5, 150, 105, 0.25);
+    }
     .brand-badge {
       background: var(--accent-soft);
       color: var(--accent);
       padding: 3px 8px;
-      border-radius: 8px;
-      font-size: 0.72rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
       font-weight: 700;
     }
     .header-actions { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -71,22 +79,23 @@
       cursor: pointer;
       transition: 0.15s ease;
     }
-    button:hover { border-color: var(--accent); }
+    button:hover { border-color: var(--accent); background: #fff; }
     button.primary {
-      background: var(--accent);
-      color: #04130d;
-      border-color: var(--accent);
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border-color: #059669;
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.22);
     }
-    button.primary:hover { filter: brightness(1.08); }
+    button.primary:hover { filter: brightness(1.06); }
     button.warn {
       background: var(--warn-soft);
-      color: var(--warn);
-      border-color: rgba(245, 158, 11, 0.4);
+      color: #b45309;
+      border-color: #fcd34d;
     }
     button.danger {
       background: var(--danger-soft);
       color: var(--danger);
-      border-color: rgba(239, 68, 68, 0.4);
+      border-color: #fca5a5;
     }
     button.small { padding: 5px 10px; font-size: 0.76rem; }
     button.icon-btn {
@@ -97,16 +106,20 @@
       color: var(--muted);
       border: 1px solid transparent;
     }
-    button.icon-btn:hover { color: var(--danger); border-color: var(--danger); }
-    main { max-width: 980px; margin: 0 auto; padding: 16px 14px; display: grid; gap: 16px; }
+    button.icon-btn:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
+    main { max-width: 960px; margin: 0 auto; padding: 14px 14px; display: grid; gap: 14px; }
+    .tab-panel { display: none; gap: 14px; }
+    .tab-panel.active { display: grid; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 16px;
+      box-shadow: var(--shadow);
     }
     .card-title {
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       font-weight: 700;
       margin-bottom: 12px;
       display: flex;
@@ -115,63 +128,76 @@
       gap: 8px;
       flex-wrap: wrap;
     }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
     .stat-box {
-      background: var(--surface-2);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 4px;
+      box-shadow: var(--shadow);
+      transition: transform 0.18s ease, border-color 0.18s ease;
     }
-    .stat-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
-    .stat-val { font-size: 1.32rem; font-weight: 800; }
-    .stat-sub { font-size: 0.75rem; color: var(--muted); }
+    .stat-box.hero-safe { border-top: 3px solid #10b981; background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 60%); }
+    .stat-box.hero-locked { border-top: 3px solid #2563eb; background: linear-gradient(180deg, #eff6ff 0%, #ffffff 60%); }
+    .stat-box.hero-flex { border-top: 3px solid #db2777; background: linear-gradient(180deg, #fdf2f8 0%, #ffffff 60%); }
+    .stat-box.hero-income { border-top: 3px solid #7c3aed; background: linear-gradient(180deg, #f5f3ff 0%, #ffffff 60%); }
+    .stat-label { font-size: 0.76rem; color: var(--muted); font-weight: 700; }
+    .stat-val { font-size: 1.35rem; font-weight: 800; color: var(--text); }
+    .stat-sub { font-size: 0.74rem; color: var(--muted); }
     .bucket-card {
       background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 13px;
       display: flex;
       flex-direction: column;
       gap: 7px;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .bucket-card:hover {
+      transform: translateY(-2px);
+      border-color: #10b981;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
     }
     .bucket-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.88rem; gap: 6px; }
     .pill {
       font-size: 0.7rem;
       padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.07);
-      color: var(--muted);
+      background: #e2e8f0;
+      color: #475569;
+      font-weight: 700;
       white-space: nowrap;
     }
-    .pill.locked { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
-    .pill.spend { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
-    .bar-bg { height: 7px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; }
+    .pill.locked { background: #dbeafe; color: #1d4ed8; }
+    .pill.spend { background: #d1fae5; color: #047857; }
+    .bar-bg { height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
     input, textarea, select {
       width: 100%;
-      background: var(--bg);
+      background: #ffffff;
       color: var(--text);
-      border: 1px solid var(--border);
+      border: 1px solid #cbd5e1;
       border-radius: 10px;
       padding: 9px 11px;
       font-size: 0.88rem;
       font-family: inherit;
     }
-    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14); }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .row > * { flex: 1 1 120px; }
     .job-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 12px;
+      padding: 11px 12px;
       background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       margin-bottom: 8px;
       gap: 10px;
     }
@@ -179,7 +205,7 @@
     .queue-card {
       background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 11px 12px;
       margin-bottom: 8px;
       display: grid;
@@ -188,16 +214,17 @@
     .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
     .chip {
       font-size: 0.75rem;
-      padding: 5px 10px;
+      padding: 6px 11px;
       border-radius: 999px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
       cursor: pointer;
-      color: var(--muted);
+      color: #334155;
+      font-weight: 600;
     }
-    .chip:hover { color: var(--text); border-color: var(--accent); }
+    .chip:hover { color: var(--accent); border-color: var(--accent); background: #ecfdf5; }
     .chat-box {
-      max-height: 290px;
+      max-height: 320px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -207,48 +234,49 @@
     }
     .msg {
       padding: 10px 14px;
-      border-radius: 12px;
+      border-radius: 14px;
       font-size: 0.86rem;
       max-width: 90%;
       white-space: pre-wrap;
     }
-    .msg.ai { background: var(--surface-2); border: 1px solid var(--border); align-self: flex-start; }
-    .msg.user { background: var(--accent-soft); border: 1px solid rgba(16,185,129,0.35); align-self: flex-end; }
-    .tx-list { display: flex; flex-direction: column; gap: 7px; max-height: 250px; overflow-y: auto; }
+    .msg.ai { background: #f1f5f9; border: 1px solid #e2e8f0; align-self: flex-start; color: var(--text); }
+    .msg.user { background: #d1fae5; border: 1px solid #a7f3d0; align-self: flex-end; color: #064e3b; font-weight: 500; }
+    .tx-list { display: flex; flex-direction: column; gap: 7px; max-height: 300px; overflow-y: auto; }
     .tx-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       font-size: 0.83rem;
-      padding: 8px 10px;
+      padding: 9px 11px;
       background: var(--surface-2);
-      border-radius: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
     }
     .muted { color: var(--muted); font-size: 0.8rem; }
     .banner {
       padding: 10px 12px;
-      border-radius: 10px;
+      border-radius: 12px;
       font-size: 0.82rem;
       margin-bottom: 10px;
       border: 1px solid var(--border);
       background: var(--surface-2);
     }
-    .banner.warn { background: var(--warn-soft); border-color: rgba(245,158,11,0.35); color: #fcd34d; }
+    .banner.warn { background: var(--warn-soft); border-color: #fcd34d; color: #92400e; }
     .toast {
       position: fixed;
-      bottom: 18px;
+      bottom: 78px;
       left: 50%;
       transform: translateX(-50%);
-      background: var(--accent);
-      color: #04130d;
+      background: #0f172a;
+      color: #ffffff;
       font-weight: 700;
       padding: 10px 18px;
       border-radius: 999px;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       display: none;
       z-index: 60;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
     }
     .tip-btn {
       display: inline-flex;
@@ -257,9 +285,9 @@
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: rgba(16, 185, 129, 0.16);
+      background: var(--accent-soft);
       color: var(--accent);
-      border: 1px solid rgba(16, 185, 129, 0.4);
+      border: 1px solid #6ee7b7;
       font-size: 0.7rem;
       font-weight: 800;
       cursor: pointer;
@@ -267,7 +295,7 @@
       vertical-align: middle;
       flex-shrink: 0;
     }
-    .tip-btn:hover { background: var(--accent); color: #04130d; }
+    .tip-btn:hover { background: var(--accent); color: #ffffff; }
     .tip-row {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -277,18 +305,7 @@
       font-size: 0.84rem;
       text-align: left;
     }
-    button:active, .chip:active, .tip-btn:active { transform: scale(0.95); }
-    .bucket-card {
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-      position: relative;
-    }
-    .bucket-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(16, 185, 129, 0.45);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
-    }
-    .stat-box { transition: transform 0.18s ease, border-color 0.18s ease; }
-    .stat-box:hover { border-color: rgba(16, 185, 129, 0.35); }
+    button:active, .chip:active, .tip-btn:active, .nav-btn:active { transform: scale(0.95); }
     @keyframes pulseGlow {
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.45; transform: scale(1.25); }
@@ -304,7 +321,7 @@
     }
     .live-dot.green { background: var(--accent); }
     @keyframes popFlash {
-      0% { transform: scale(1.03); filter: brightness(1.25); }
+      0% { transform: scale(1.03); filter: brightness(1.08); }
       100% { transform: scale(1); filter: brightness(1); }
     }
     .pop { animation: popFlash 0.35s ease; }
@@ -313,7 +330,7 @@
       appearance: none;
       height: 6px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.12);
+      background: #cbd5e1;
       padding: 0;
       border: none;
     }
@@ -324,20 +341,69 @@
       border-radius: 50%;
       background: var(--accent);
       cursor: pointer;
-      box-shadow: 0 0 8px rgba(16,185,129,0.6);
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.45);
+    }
+    /* Standard Mobile Bottom Tab Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+      z-index: 40;
+      box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06);
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 12px;
+      position: relative;
+      flex: 1;
+      max-width: 90px;
+    }
+    .nav-btn .nav-ico { font-size: 1.18rem; line-height: 1.1; }
+    .nav-btn.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .nav-badge {
+      position: absolute;
+      top: 2px;
+      right: 14px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+      display: none;
     }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <span>₦ NairaFlow</span>
-      <span class="brand-badge">Survival &amp; Rent Planner</span>
+      <span class="brand-logo">₦</span>
+      <span>NairaFlow</span>
+      <span class="brand-badge">Smart Finance</span>
     </div>
     <div class="header-actions">
-      <button class="small warn" onclick="openGuide()">💡 How It Works</button>
-      <button class="small" onclick="openCloudModal()">☁️ Cloud Sync</button>
-      <button class="small" id="notifyBtn" onclick="enableNotifications()">🔔 Notify</button>
+      <button class="small warn" onclick="openGuide()">💡 Guide</button>
+      <button class="small" onclick="openCloudModal()">☁️ Cloud</button>
+      <button class="small" id="notifyBtn" onclick="enableNotifications()">🔔</button>
       <button class="small" onclick="exportData()">Backup</button>
       <button class="small" onclick="document.getElementById('importFile').click()">Restore</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
@@ -346,58 +412,61 @@
 
   <main>
     <div id="cloudSyncBanner"></div>
-    <!-- Quick Set Current Cash & Survival Mode Bar (Right at the very top!) -->
-    <section class="card" id="survivalCard" style="border-color: rgba(245, 158, 11, 0.45); background: linear-gradient(180deg, rgba(245,158,11,0.09), var(--surface));">
-      <div class="card-title" style="margin-bottom:8px;">
-        <span><span id="survivalTitle">🚨 Survival Mode: ON</span> <span class="tip-btn" onclick="showTip('survival')">?</span></span>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="small primary" onclick="openQuickCash()">✏️ Set Current Balance</button>
-          <button class="small" id="survivalToggleBtn" onclick="toggleSurvivalMode()">Switch Mode</button>
-        </div>
-      </div>
 
-      <!-- 1-Input Quick Balance Setter -->
-      <div id="quickCashPanel" style="display:none; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px;">
-        <div style="font-weight:700; font-size:0.88rem; margin-bottom:4px;">Set Total Spendable Cash</div>
-        <p class="muted" style="margin-bottom:8px;">Sets your combined <strong>Safe to Spend</strong> cash today (puts 100% into <em>Bills &amp; Survival</em>, clears <em>Data/Family/Enjoyment</em> to ₦0, and keeps your locked <em>Rent, Buffer &amp; Loan</em> savings untouched).</p>
-        <div class="row">
-          <input type="number" id="quickCashInput" placeholder="Enter total spendable cash (e.g. 50000)" />
-          <button class="primary" style="flex:0 0 auto;" onclick="applyQuickSurvivalCash()">🚨 Save Spendable Cash</button>
+    <!-- TAB 1: HOME -->
+    <div class="tab-panel active" id="tab-home">
+      <!-- Top 4 Reality-Check Cards -->
+      <section class="grid-4" id="summaryGrid">
+        <div class="stat-box hero-safe">
+          <div class="stat-label" style="display:flex; justify-content:space-between; align-items:center;">
+            <span>Safe to Spend <span class="tip-btn" onclick="showTip('safe')">?</span></span>
+            <button class="icon-btn" style="color:var(--accent); font-weight:700;" onclick="openQuickCash()">✏️ Edit</button>
+          </div>
+          <div class="stat-val" id="safeBalance" style="color:var(--accent);">₦0</div>
+          <div class="stat-sub" id="survivalPace">21-day survival pace: ₦0/day</div>
         </div>
-        <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <span class="chip" onclick="document.getElementById('quickCashPanel').style.display='none'">Close</span>
+        <div class="stat-box hero-locked">
+          <div class="stat-label">Locked (ALAT / Access) <span class="tip-btn" onclick="showTip('locked')">?</span></div>
+          <div class="stat-val" id="lockedBalance" style="color:var(--blue);">₦0</div>
+          <div class="stat-sub" id="totalBalanceSub">Rent + Savings + Loan pot</div>
         </div>
-      </div>
+        <div class="stat-box hero-flex">
+          <div class="stat-label">Enjoyment Left <span class="tip-btn" onclick="showTip('enjoyment')">?</span></div>
+          <div class="stat-val" id="enjoymentLeft" style="color:var(--pink);">₦0</div>
+          <div class="stat-sub" id="enjoymentStatus">Guilt-free flex cap</div>
+        </div>
+        <div class="stat-box hero-income">
+          <div class="stat-label">This Month Income <span class="tip-btn" onclick="showTip('income')">?</span></div>
+          <div class="stat-val" id="monthIncome" style="color:var(--purple);">₦0</div>
+          <div class="stat-sub" id="nextPayday">Next payday: —</div>
+        </div>
+      </section>
 
-      <div id="survivalBody"></div>
-    </section>
-
-    <!-- Top 4 Reality-Check Cards -->
-    <section class="grid-4" id="summaryGrid">
-      <div class="stat-box">
-        <div class="stat-label" style="display:flex; justify-content:space-between; align-items:center;">
-          <span>Safe to Spend <span class="tip-btn" onclick="showTip('safe')">?</span></span>
-          <button class="icon-btn" style="color:var(--accent); font-weight:700;" onclick="openQuickCash()">✏️ Edit</button>
+      <!-- Quick Set Current Cash & Survival Mode Bar -->
+      <section class="card" id="survivalCard" style="border-color: #fcd34d; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 55%);">
+        <div class="card-title" style="margin-bottom:8px;">
+          <span><span id="survivalTitle">🚨 Survival Mode: ON</span> <span class="tip-btn" onclick="showTip('survival')">?</span></span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="small primary" onclick="openQuickCash()">✏️ Set Current Balance</button>
+            <button class="small" id="survivalToggleBtn" onclick="toggleSurvivalMode()">Switch Mode</button>
+          </div>
         </div>
-        <div class="stat-val" id="safeBalance" style="color:var(--accent);">₦0</div>
-        <div class="stat-sub" id="survivalPace">21-day survival pace: ₦0/day</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Locked (ALAT / Access) <span class="tip-btn" onclick="showTip('locked')">?</span></div>
-        <div class="stat-val" id="lockedBalance" style="color:#60a5fa;">₦0</div>
-        <div class="stat-sub" id="totalBalanceSub">Rent + Savings + Loan pot</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Enjoyment Left <span class="tip-btn" onclick="showTip('enjoyment')">?</span></div>
-        <div class="stat-val" id="enjoymentLeft">₦0</div>
-        <div class="stat-sub" id="enjoymentStatus">Guilt-free flex cap</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">This Month Income <span class="tip-btn" onclick="showTip('income')">?</span></div>
-        <div class="stat-val" id="monthIncome">₦0</div>
-        <div class="stat-sub" id="nextPayday">Next payday: —</div>
-      </div>
-    </section>
+
+        <!-- 1-Input Quick Balance Setter -->
+        <div id="quickCashPanel" style="display:none; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px;">
+          <div style="font-weight:700; font-size:0.88rem; margin-bottom:4px;">Set Total Spendable Cash</div>
+          <p class="muted" style="margin-bottom:8px;">Sets your combined <strong>Safe to Spend</strong> cash today (puts 100% into <em>Bills &amp; Survival</em>, clears <em>Data/Family/Enjoyment</em> to ₦0, and keeps your locked <em>Rent, Buffer &amp; Loan</em> savings untouched).</p>
+          <div class="row">
+            <input type="number" id="quickCashInput" placeholder="Enter total spendable cash (e.g. 50000)" />
+            <button class="primary" style="flex:0 0 auto;" onclick="applyQuickSurvivalCash()">🚨 Save Spendable Cash</button>
+          </div>
+          <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span class="chip" onclick="document.getElementById('quickCashPanel').style.display='none'">Close</span>
+          </div>
+        </div>
+
+        <div id="survivalBody"></div>
+      </section>
 
     <!-- Priority Goals: Rent Countdown (600k in 4 mos) & Loan Payoff (150k -> 0) -->
     <section class="grid-2">
@@ -462,7 +531,10 @@
       <div id="pendingCreditsBox"></div>
       <div id="pendingDebitsBox"></div>
     </section>
+    </div><!-- /tab-home -->
 
+    <!-- TAB 2: BUCKETS & JOBS -->
+    <div class="tab-panel" id="tab-buckets">
     <!-- Buckets -->
     <section class="card">
       <div class="card-title">
@@ -496,6 +568,22 @@
       </div>
     </section>
 
+    <!-- 3 Jobs & Uncertain Payday Tracker -->
+    <section class="card">
+      <div class="card-title">
+        <span>💼 Your 3 Jobs <span class="tip-btn" onclick="showTip('jobs')">?</span></span>
+        <button class="small" onclick="toggleEditJobs()">Edit Jobs</button>
+      </div>
+      <div class="grid-2" id="jobsList"></div>
+      <div id="editJobsPanel" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
+        <div id="jobInputs" style="display:grid; gap:8px;"></div>
+        <button class="small primary" style="margin-top:8px;" onclick="saveJobs()">Save Jobs</button>
+      </div>
+    </section>
+    </div><!-- /tab-buckets -->
+
+    <!-- TAB 3: LOG MONEY IN / OUT -->
+    <div class="tab-panel" id="tab-log">
     <!-- Manual Spend & Manual Income / Screenshot Parser -->
     <section class="grid-2">
       <div class="card">
@@ -534,25 +622,16 @@
         </div>
       </div>
     </section>
+    </div><!-- /tab-log -->
 
-    <!-- 3 Jobs & Uncertain Payday Tracker -->
-    <section class="card">
-      <div class="card-title">
-        <span>💼 Your 3 Jobs (Access &amp; ALAT Salaries) <span class="tip-btn" onclick="showTip('jobs')">?</span></span>
-        <button class="small" onclick="toggleEditJobs()">Edit Jobs</button>
-      </div>
-      <div class="grid-2" id="jobsList"></div>
-      <div id="editJobsPanel" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
-        <div id="jobInputs" style="display:grid; gap:8px;"></div>
-        <button class="small primary" style="margin-top:8px;" onclick="saveJobs()">Save Jobs</button>
-      </div>
-    </section>
-
+    <!-- TAB 5: ADVISOR -->
+    <div class="tab-panel" id="tab-advisor">
     <!-- Math-Driven AI Financial Advisor -->
     <section class="card">
       <div class="card-title">
         <span>🧠 Smart NairaFlow Advisor <span class="tip-btn" onclick="showTip('advisor')">?</span></span>
-        <div style="display:flex; gap:6px; align-items:center;">
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <button class="small" onclick="openPastChats()">📜 Past Chats</button>
           <button class="small" onclick="clearChat()">Clear</button>
           <button class="small" onclick="togglePanel('geminiKeyPanel')">⚙️ Gemini Key</button>
           <span class="pill" id="aiModePill">Live Math</span>
@@ -576,7 +655,10 @@
         <button class="primary" style="flex:0 0 auto;" onclick="sendChat()">Ask</button>
       </div>
     </section>
+    </div><!-- /tab-advisor -->
 
+    <!-- TAB 4: ACTIVITY -->
+    <div class="tab-panel" id="tab-activity">
     <!-- Separate Credits & Debits with Filters, Sorting, Debit Analytics & 1-Tap Undo -->
     <section class="grid-2">
       <div class="card">
@@ -585,7 +667,7 @@
           <span class="muted" id="creditsCount"></span>
         </div>
         <div class="row" style="margin-bottom:8px;">
-          <input type="text" id="creditFilter" placeholder="Filter credits (e.g. ReelFruit, ALAT)..." oninput="render()" style="flex:2;" />
+          <input type="text" id="creditFilter" placeholder="Filter credits (e.g. Job 1, ALAT)..." oninput="render()" style="flex:2;" />
           <select id="creditSort" onchange="render()" style="flex:1;">
             <option value="newest">Newest</option>
             <option value="oldest">Oldest</option>
@@ -635,7 +717,34 @@
         <div class="tx-list" id="debitsList"></div>
       </div>
     </section>
+    </div><!-- /tab-activity -->
   </main>
+
+  <!-- Sticky Mobile Bottom Tab Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+      <span class="nav-ico">🏠</span>
+      <span>Home</span>
+      <span class="nav-badge" id="homeNavBadge"></span>
+    </button>
+    <button class="nav-btn" data-tab="buckets" onclick="switchTab('buckets')">
+      <span class="nav-ico">🗂️</span>
+      <span>Buckets</span>
+    </button>
+    <button class="nav-btn" data-tab="log" onclick="switchTab('log')">
+      <span class="nav-ico">➕</span>
+      <span>Log</span>
+    </button>
+    <button class="nav-btn" data-tab="activity" onclick="switchTab('activity')">
+      <span class="nav-ico">📊</span>
+      <span>Activity</span>
+    </button>
+    <button class="nav-btn" data-tab="advisor" onclick="switchTab('advisor')">
+      <span class="nav-ico">🧠</span>
+      <span>Advisor</span>
+      <span class="nav-badge" id="aiNavBadge"></span>
+    </button>
+  </nav>
 
   <!-- Interactive Tooltip Modal ("What Affects What") -->
   <div id="tipModal" onclick="if(event.target===this) closeTip()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:110; align-items:center; justify-content:center; padding:16px;">
@@ -994,14 +1103,25 @@
       toast(`Survival target set to ${dateStr} (Est.)`);
     }
 
+    function switchTab(tab) {
+      haptic(10);
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      const panel = document.getElementById('tab-' + tab);
+      const btn = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
+      if (panel) panel.classList.add('active');
+      if (btn) btn.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function jumpToSpend(bucketId) {
       haptic(12);
+      switchTab('log');
       const sel = document.getElementById('spendBucket');
       if (sel) sel.value = bucketId;
       const inp = document.getElementById('spendAmount');
       if (inp) {
-        inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(() => inp.focus(), 220);
+        setTimeout(() => inp.focus(), 180);
       }
     }
 
@@ -1112,8 +1232,8 @@
         document.getElementById('quickCashPanel').style.display = 'block';
       }
       if (state.survivalMode) {
-        sCard.style.borderColor = 'rgba(245, 158, 11, 0.5)';
-        sCard.style.background = 'linear-gradient(180deg, rgba(245,158,11,0.1), var(--surface))';
+        sCard.style.borderColor = '#fcd34d';
+        sCard.style.background = 'linear-gradient(180deg, #fffbeb 0%, #ffffff 55%)';
         sTitle.innerHTML = `<span class="live-dot"></span>🚨 Survival Mode: ON`;
         const todayPct = todayAllowance > 0 ? Math.min(100, Math.round((spentToday / todayAllowance) * 100)) : (spentToday > 0 ? 100 : 0);
         const barColor = spentToday > todayAllowance ? 'var(--danger)' : (todayPct > 75 ? 'var(--warn)' : 'var(--accent)');
@@ -1292,6 +1412,17 @@
 
       const pcs = state.pendingCredits || [];
       const pds = state.pendingDebits || [];
+      const homeBadge = document.getElementById('homeNavBadge');
+      if (homeBadge) {
+        const cnt = pcs.length + pds.length;
+        homeBadge.textContent = cnt;
+        homeBadge.style.display = cnt > 0 ? 'inline-block' : 'none';
+      }
+      const aiBadge = document.getElementById('aiNavBadge');
+      if (aiBadge) {
+        aiBadge.textContent = '1';
+        aiBadge.style.display = state.pendingAiAction ? 'inline-block' : 'none';
+      }
       const pairs = [];
       pcs.forEach((c, ci) => {
         const di = pds.findIndex(d => Math.round(d.amount) === Math.round(c.amount) && Math.abs(new Date(d.date) - new Date(c.date)) <= 86400000);
@@ -2246,6 +2377,7 @@
     }
 
     function quickAsk(q) {
+      switchTab('advisor');
       document.getElementById('chatInput').value = q;
       sendChat();
     }
