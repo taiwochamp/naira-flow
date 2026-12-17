@@ -578,22 +578,61 @@
       </div>
     </section>
 
-    <!-- Separate Credits & Debits with Filters & 1-Tap Undo -->
+    <!-- Separate Credits & Debits with Filters, Sorting, Debit Analytics & 1-Tap Undo -->
     <section class="grid-2">
       <div class="card">
         <div class="card-title">
           <span style="color:var(--accent);">Credits (Money In) <span class="tip-btn" onclick="showTip('history')">?</span></span>
           <span class="muted" id="creditsCount"></span>
         </div>
-        <input type="text" id="creditFilter" placeholder="Filter credits (e.g. Job 1, Access)..." oninput="render()" style="margin-bottom:8px;" />
+        <div class="row" style="margin-bottom:8px;">
+          <input type="text" id="creditFilter" placeholder="Filter credits (e.g. ReelFruit, ALAT)..." oninput="render()" style="flex:2;" />
+          <select id="creditSort" onchange="render()" style="flex:1;">
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="highest">Highest ₦</option>
+            <option value="lowest">Lowest ₦</option>
+            <option value="az">Name A–Z</option>
+          </select>
+        </div>
         <div class="tx-list" id="creditsList"></div>
       </div>
+
       <div class="card">
         <div class="card-title">
           <span style="color:var(--danger);">Debits (Spending) <span class="tip-btn" onclick="showTip('history')">?</span></span>
           <button class="small danger" onclick="askReset()">Reset Balances</button>
         </div>
-        <input type="text" id="debitFilter" placeholder="Filter debits (e.g. Food, Data, OPay)..." oninput="render()" style="margin-bottom:8px;" />
+        <div class="row" style="margin-bottom:6px;">
+          <input type="text" id="debitFilter" placeholder="Search debits (e.g. Food, Data, OPay)..." oninput="render()" style="flex:2;" />
+          <select id="debitSort" onchange="render()" style="flex:1;">
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
+            <option value="highest">Highest ₦</option>
+            <option value="lowest">Lowest ₦</option>
+            <option value="bucket">By Bucket</option>
+            <option value="az">Note A–Z</option>
+          </select>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <select id="debitRange" onchange="render()">
+            <option value="all">All Time</option>
+            <option value="today">Today</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="month">This Month</option>
+          </select>
+          <select id="debitBucketFilter" onchange="render()">
+            <option value="all">All Buckets</option>
+            <option value="bills">Bills &amp; Survival</option>
+            <option value="data">Data Subscription</option>
+            <option value="enjoyment">Enjoyment</option>
+            <option value="family">Family &amp; Friends</option>
+            <option value="loan">Loan Repayment</option>
+            <option value="rent">Rent (Savings)</option>
+            <option value="savings">Emergency Buffer</option>
+          </select>
+        </div>
+        <div id="debitAnalyticsBox" style="margin-bottom:10px;"></div>
         <div class="tx-list" id="debitsList"></div>
       </div>
     </section>
@@ -1375,15 +1414,82 @@
           : '';
       }
 
-      // Separate Credits & Debits with Search Filters & 1-Tap Undo
+      // Separate Credits & Debits with Filters, Sorting & Debit Analytics
       const cf = (document.getElementById('creditFilter')?.value || '').toLowerCase();
+      const cSort = document.getElementById('creditSort')?.value || 'newest';
+      let credits = state.transactions.filter(t => t.amount >= 0 && t.source.toLowerCase().includes(cf));
+      credits.sort((a, b) => {
+        if (cSort === 'oldest') return new Date(a.date) - new Date(b.date);
+        if (cSort === 'highest') return b.amount - a.amount;
+        if (cSort === 'lowest') return a.amount - b.amount;
+        if (cSort === 'az') return (a.source || '').localeCompare(b.source || '');
+        return new Date(b.date) - new Date(a.date);
+      });
+
       const df = (document.getElementById('debitFilter')?.value || '').toLowerCase();
-      const credits = state.transactions.filter(t => t.amount >= 0 && t.source.toLowerCase().includes(cf));
-      const debits = state.transactions.filter(t => t.amount < 0 && t.source.toLowerCase().includes(df));
+      const dSort = document.getElementById('debitSort')?.value || 'newest';
+      const dRange = document.getElementById('debitRange')?.value || 'all';
+      const dBucket = document.getElementById('debitBucketFilter')?.value || 'all';
+      let debits = state.transactions.filter(t => {
+        if (t.amount >= 0) return false;
+        if (!t.source.toLowerCase().includes(df)) return false;
+        if (dBucket !== 'all') {
+          const bName = (state.buckets.find(x => x.id === dBucket)?.name || '').toLowerCase();
+          if (t.bucketId !== dBucket && !t.source.toLowerCase().startsWith(bName)) return false;
+        }
+        const td = new Date(t.date);
+        if (dRange === 'today') return td.toDateString() === now.toDateString();
+        if (dRange === '7d') return (now - td) <= 7 * 86400000;
+        if (dRange === 'month') return td.getMonth() === now.getMonth() && td.getFullYear() === now.getFullYear();
+        return true;
+      });
+      debits.sort((a, b) => {
+        if (dSort === 'oldest') return new Date(a.date) - new Date(b.date);
+        if (dSort === 'highest') return Math.abs(b.amount) - Math.abs(a.amount);
+        if (dSort === 'lowest') return Math.abs(a.amount) - Math.abs(b.amount);
+        if (dSort === 'bucket') return (a.source.split(':')[0] || '').localeCompare(b.source.split(':')[0] || '');
+        if (dSort === 'az') return (a.source.split(':')[1] || a.source).trim().localeCompare((b.source.split(':')[1] || b.source).trim());
+        return new Date(b.date) - new Date(a.date);
+      });
+
+      // Debit Data Analysis
+      const dab = document.getElementById('debitAnalyticsBox');
+      if (dab) {
+        if (debits.length > 0) {
+          const totalSpent = debits.reduce((s, t) => s + Math.abs(t.amount), 0);
+          const avgSpent = totalSpent / debits.length;
+          const biggest = debits.reduce((m, t) => Math.abs(t.amount) > Math.abs(m.amount) ? t : m, debits[0]);
+          const catMap = {};
+          debits.forEach(t => {
+            const cat = (t.source.split(':')[0] || 'Other').trim();
+            catMap[cat] = (catMap[cat] || 0) + Math.abs(t.amount);
+          });
+          const topCats = Object.entries(catMap).sort((a, b) => b[1] - a[1]).slice(0, 4);
+          window._lastDebitSummary = `Analyze my filtered debits (${debits.length} spends, Total ${fmt(totalSpent)}, Avg ${fmt(avgSpent)}, Biggest: ${biggest.source} ${fmt(Math.abs(biggest.amount))}). Breakdown: ${topCats.map(([c, v]) => `${c} ${fmt(v)} (${Math.round(v/totalSpent*100)}%)`).join(', ')}. Where can I cut down?`;
+          dab.innerHTML = `
+            <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:0.8rem;">
+              <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                <span>Total: <strong style="color:var(--danger);">${fmt(totalSpent)}</strong> (${debits.length})</span>
+                <span>Avg: <strong>${fmt(avgSpent)}</strong></span>
+                <span>Max: <strong>${fmt(Math.abs(biggest.amount))}</strong></span>
+              </div>
+              ${topCats.map(([cat, val]) => {
+                const p = Math.round((val / totalSpent) * 100);
+                return `<div style="margin-top:4px;">
+                  <div style="display:flex; justify-content:space-between;"><span>${cat}</span><span>${fmt(val)} (${p}%)</span></div>
+                  <div class="bar-bg" style="height:4px; margin-top:2px;"><div class="bar-fill" style="width:${p}%; background:var(--danger);"></div></div>
+                </div>`;
+              }).join('')}
+              <button class="small" style="width:100%; margin-top:8px;" onclick="quickAsk(window._lastDebitSummary)">🧠 Ask Gemini to Analyze These Debits</button>
+            </div>`;
+        } else {
+          dab.innerHTML = '';
+        }
+      }
 
       document.getElementById('creditsCount').textContent = `${credits.length} logged`;
       document.getElementById('creditsList').innerHTML = credits.length
-        ? credits.slice(0, 30).map(t => `
+        ? credits.slice(0, 40).map(t => `
             <div class="tx-item">
               <div>
                 <strong>${t.source}</strong>
@@ -1398,7 +1504,7 @@
         : '<div class="muted">No credits found.</div>';
 
       document.getElementById('debitsList').innerHTML = debits.length
-        ? debits.slice(0, 30).map(t => `
+        ? debits.slice(0, 40).map(t => `
             <div class="tx-item">
               <div>
                 <strong>${t.source}</strong>
