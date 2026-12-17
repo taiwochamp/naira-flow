@@ -1221,9 +1221,24 @@
       }
       document.getElementById('lastSyncText').textContent = state.lastSync ? `(Last checked ${state.lastSync})` : '';
 
-      const pcb = document.getElementById('pendingCreditsBox');
       const pcs = state.pendingCredits || [];
-      pcb.innerHTML = pcs.length
+      const pds = state.pendingDebits || [];
+      const pairs = [];
+      pcs.forEach((c, ci) => {
+        const di = pds.findIndex(d => Math.round(d.amount) === Math.round(c.amount) && Math.abs(new Date(d.date) - new Date(c.date)) <= 86400000);
+        if (di !== -1) pairs.push({ ci, di, amount: c.amount, cDate: c.date });
+      });
+
+      const pcb = document.getElementById('pendingCreditsBox');
+      const pairHtml = pairs.length
+        ? pairs.map(p => `
+            <div class="banner warn" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <span>⇄ <strong>Likely Self-Transfer Pair:</strong> −${fmt(p.amount)} &amp; +${fmt(p.amount)} (${new Date(p.cDate).toLocaleDateString()})</span>
+              <button class="small primary" onclick="confirmSelfTransferPair(${p.ci}, ${p.di})">✓ Confirm Pair (1 Tap)</button>
+            </div>
+          `).join('')
+        : '';
+      pcb.innerHTML = pairHtml + (pcs.length
         ? `<p class="muted" style="margin:6px 0;"><strong>Incoming Credits (${pcs.length})</strong> — Salary/Income or Self-Transfer between your banks?</p>` +
           pcs.map((c, i) => `
             <div class="queue-card">
@@ -1241,10 +1256,9 @@
               </div>
             </div>
           `).join('')
-        : '';
+        : '');
 
       const pdb = document.getElementById('pendingDebitsBox');
-      const pds = state.pendingDebits || [];
       pdb.innerHTML = pds.length
         ? `<p class="muted" style="margin:8px 0 6px;"><strong>Unlabelled Withdrawals (${pds.length})</strong> — label one by one whenever you're free:</p>` +
           pds.map((d, i) => {
@@ -1697,6 +1711,14 @@
       state.pendingDebits.splice(idx, 1);
       save();
       toast('Ignored self-transfer withdrawal');
+    }
+
+    function confirmSelfTransferPair(ci, di) {
+      haptic(16);
+      if (ci >= 0 && ci < state.pendingCredits.length) state.pendingCredits.splice(ci, 1);
+      if (di >= 0 && di < state.pendingDebits.length) state.pendingDebits.splice(di, 1);
+      save();
+      toast('⇄ Self-transfer pair cleared (balances unchanged)');
     }
 
     function saveGeminiKey() {
