@@ -3414,7 +3414,8 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: sys + '\n\nUser: ' + text }] }]
+              contents: [{ role: 'user', parts: [{ text: sys + '\n\nUser: ' + text }] }],
+              generationConfig: { maxOutputTokens: 2048 }
             })
           });
           const data = await res.json();
@@ -3423,7 +3424,8 @@
             save();
             return;
           }
-          let aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          const cand = data?.candidates?.[0];
+          let aiText = (cand?.content?.parts || []).map(p => p.text || '').join('').trim();
           if (aiText) {
             const jsonMatch = aiText.match(/\{[\s\S]*"action"[\s\S]*\}/);
             if (jsonMatch) {
@@ -3434,6 +3436,9 @@
               aiText = aiText.replace(jsonMatch[0], '').trim();
             }
             aiText = aiText.replace(/\*/g, '').trim();
+            if (cand?.finishReason === 'MAX_TOKENS') {
+              aiText += '\n\n(Response hit token limit — ask "continue" if you want more.)';
+            }
             state.chat[loadingIdx] = { role: 'ai', text: aiText };
             save();
             return;
