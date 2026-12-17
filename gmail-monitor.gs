@@ -1,9 +1,11 @@
 // NairaFlow Gmail Bank Alert Monitor (Google Apps Script)
 // 1. Paste into https://script.google.com, Save, and run `setup()` once.
-// 2. Deploy -> Manage deployments -> Edit -> New version -> Deploy.
+// 2. Deploy -> Manage deployments -> Edit -> Version: New version -> Deploy.
 
 const LABEL_NAME = 'NairaFlow_Logged';
 const NTFY_TOPIC = 'nairaflow-taiwo-9921';
+// Optional: set a secret word here (e.g. 'mysecret123') and append ?key=mysecret123 to your URL in NairaFlow
+const SYNC_KEY = '';
 
 function setup() {
   if (!GmailApp.getUserLabelByName(LABEL_NAME)) {
@@ -13,76 +15,114 @@ function setup() {
   // Only track emails arriving AFTER setup() is run
   props.setProperty('startTime', String(Math.floor(Date.now() / 1000)));
   props.setProperty('alerts', '[]');
+  props.setProperty('processedMsgIds', '[]');
 
   // Avoid duplicate triggers
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('scanBankAlerts').timeBased().everyMinutes(1).create();
 }
 
+function extractTransactionAmount(body) {
+  // Remove balance phrases so "Available balance is ₦50,000" is never picked over the actual transaction
+  const cleaned = body.replace(/(?:available\s*balance|avail\.?\s*bal|account\s*balance|current\s*balance|ledger\s*balance)\s*(?:is|:)?\s*(?:NGN|₦)?\s*[\d,]+(?:\.\d{1,2})?\s*(?:NGN|₦)?/gi, ' ');
+
+  const specific = cleaned.match(/(?:your\s+transfer\s+of|credited\s+with|debited\s+with|tran\s*amt|transaction\s*amount|amount)\s*:?\s*(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)/i)
+    || cleaned.match(/(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:has\s+left|was\s+credited|was\s+debited)/i);
+  if (specific) return parseFloat(specific[1].replace(/,/g, '')) || 0;
+
+  const fallback = cleaned.match(/(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)/i);
+  return fallback ? (parseFloat(fallback[1].replace(/,/g, '')) || 0) : 0;
+}
+
+function parseAlertMessage(msgId, from, subject, plainOrHtml, dateIso, startSec) {
+  const msgSec = Math.floor(new Date(dateIso).getTime() / 1000);
+  if (startSec && msgSec <= Number(startSec)) return null;
+
+  const plain = (plainOrHtml || '').replace(/<[^>]+>/g, ' ');
+  const body = (from + ' ' + subject + ' ' + plain).replace(/\s+/g, ' ').slice(0, 2500);
+
+  const isBankAlert = /(acct|account|avail\.?\s*bal|available\s*balance|tran\s*amt|credit\s*alert|debit\s*alert|transaction\s*alert|transaction\s*notification|transaction\s*no|transfer\s*details|your\s+transfer\s+of|has\s+left\s+your|you\s+received|you\s+sent|alat|wema|opay|access\s*bank|moniepoint)/i.test(body);
+  if (!isBankAlert) return null;
+
+  const amount = extractTransactionAmount(body);
+  if (!amount || amount <= 0) return null;
+
+  const isDebit = /\b(debit|debited|dr|withdrawal|withdraw|sent|transfer to|your transfer of|has left|paid|outflow|purchase)\b/i.test(body);
+  const nameMatch = body.match(/(?:Name|Beneficiary|Recipient)\s*:\s*([A-Za-z0-9 .&-]{2,35})/i);
+  const recipient = nameMatch ? nameMatch[1].trim() : '';
+  const snippet = (recipient ? `${subject} (${recipient})` : subject).slice(0, 90);
+
+  return {
+    id: msgId,
+    type: isDebit ? 'debit' : 'credit',
+    amount: amount,
+    date: dateIso,
+    snippet: snippet
+  };
+}
+
 function scanBankAlerts() {
-  const label = GmailApp.getUserLabelByName(LABEL_NAME) || GmailApp.createLabel(LABEL_NAME);
   const props = PropertiesService.getScriptProperties();
   const startTime = props.getProperty('startTime') || String(Math.floor(Date.now() / 1000));
+  const processed = JSON.parse(props.getProperty('processedMsgIds') || '[]');
+  const processedSet = {};
+  processed.forEach(id => processedSet[id] = true);
 
-  // Reliable search: last 24h, not yet logged (exact startTime & bank filtering happens in JS below)
-  const query = `newer_than:1d -label:${LABEL_NAME}`;
-  const threads = GmailApp.search(query, 0, 30);
+  // Search last 24h without excluding labeled threads so new messages in an existing thread are still read
+  const threads = GmailApp.search('newer_than:1d', 0, 30);
   const existing = JSON.parse(props.getProperty('alerts') || '[]');
+  let newAlertsCount = 0;
 
   threads.forEach(t => {
-    const msg = t.getMessages().pop();
-    const msgSec = Math.floor(msg.getDate().getTime() / 1000);
-    if (msgSec <= Number(startTime)) {
-      t.addLabel(label);
-      return;
-    }
+    const msgs = t.getMessages();
+    msgs.forEach(msg => {
+      const msgId = msg.getId();
+      if (processedSet[msgId]) return;
+      processedSet[msgId] = true;
+      processed.push(msgId);
 
-    const plain = msg.getPlainBody() || msg.getBody().replace(/<[^>]+>/g, ' ');
-    const body = (msg.getFrom() + ' ' + msg.getSubject() + ' ' + plain).replace(/\s+/g, ' ').slice(0, 2000);
-
-    // Must match real bank alert structure or one of your 4 banks + Naira amount
-    const isBankAlert = /(acct|account|avail\.?\s*bal|available\s*balance|tran\s*amt|credit\s*alert|debit\s*alert|transaction\s*alert|transaction\s*no|transfer\s*details|your\s+transfer\s+of|you\s+received|you\s+sent|alat|wema|opay|access\s*bank|moniepoint)/i.test(body);
-    const match = body.match(/(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)/i);
-
-    if (isBankAlert && match) {
-      const amount = parseFloat(match[1].replace(/,/g, '')) || 0;
-      if (amount > 0) {
-        const isDebit = /\b(debit|debited|dr|withdrawal|withdraw|sent|transfer to|your transfer of|paid|outflow|purchase)\b/i.test(body);
-        const snippet = msg.getSubject().slice(0, 80);
-        existing.unshift({
-          id: msg.getId(),
-          type: isDebit ? 'debit' : 'credit',
-          amount: amount,
-          date: msg.getDate().toISOString(),
-          snippet: snippet
-        });
-
-        try {
-          UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPIC, {
-            method: 'post',
-            contentType: 'text/plain; charset=utf-8',
-            payload: (isDebit ? 'Debit: -NGN ' : 'Credit: +NGN ') + amount.toLocaleString() + ' | ' + snippet + ' (Tap to log in NairaFlow)',
-            headers: {
-              'Title': isDebit ? 'NairaFlow: New Withdrawal' : 'NairaFlow: Money In!',
-              'Priority': 'high',
-              'Tags': isDebit ? 'money_with_wings' : 'moneybag',
-              'Click': 'https://taiwochamp.github.io/naira-flow/'
-            }
-          });
-        } catch (e) {}
+      const rawBody = msg.getPlainBody() || msg.getBody();
+      const parsed = parseAlertMessage(
+        msgId,
+        msg.getFrom(),
+        msg.getSubject(),
+        rawBody,
+        msg.getDate().toISOString(),
+        startTime
+      );
+      if (parsed) {
+        existing.unshift(parsed);
+        newAlertsCount++;
       }
-    }
-    t.addLabel(label);
+    });
   });
 
+  if (newAlertsCount > 0) {
+    try {
+      // Privacy-safe push: no amounts or email subjects sent to ntfy.sh
+      UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPIC, {
+        method: 'post',
+        contentType: 'text/plain; charset=utf-8',
+        payload: 'New bank alert. Open NairaFlow to review.',
+        headers: {
+          'Title': 'NairaFlow',
+          'Priority': 'high',
+          'Tags': 'bell',
+          'Click': 'https://taiwochamp.github.io/naira-flow/'
+        }
+      });
+    } catch (e) {}
+  }
+
   props.setProperty('alerts', JSON.stringify(existing.slice(0, 50)));
+  props.setProperty('processedMsgIds', JSON.stringify(processed.slice(-300)));
 }
 
 function testNtfy() {
   UrlFetchApp.fetch('https://ntfy.sh/' + NTFY_TOPIC, {
     method: 'post',
     contentType: 'text/plain; charset=utf-8',
-    payload: 'Your 24/7 NairaFlow bank alert push notifications are live! Tap to open NairaFlow.',
+    payload: 'New bank alert. Open NairaFlow to review.',
     headers: {
       'Title': 'NairaFlow Connected!',
       'Priority': 'high',
@@ -92,7 +132,11 @@ function testNtfy() {
   });
 }
 
-function doGet() {
+function doGet(e) {
+  if (SYNC_KEY && (!e || !e.parameter || e.parameter.key !== SYNC_KEY)) {
+    return ContentService.createTextOutput(JSON.stringify({ error: 'Unauthorized' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   scanBankAlerts();
   const props = PropertiesService.getScriptProperties();
   const alerts = JSON.parse(props.getProperty('alerts') || '[]');

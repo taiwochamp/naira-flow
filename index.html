@@ -685,7 +685,23 @@
         <button class="primary" onclick="cloudSave()">☁️ Save to Cloud</button>
         <button onclick="cloudLoad()">⬇️ Load from Cloud</button>
       </div>
+      <div id="undoRestoreBox" style="margin-top:8px;"></div>
       <div class="muted" id="cloudStatus" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Restore Confirmation Modal (Shows backup date & keeps Undo snapshot) -->
+  <div id="restoreModal" onclick="if(event.target===this) closeRestoreModal()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:120; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="max-width:400px; width:100%;">
+      <div class="card-title">
+        <span>⚠️ Confirm Backup Restore</span>
+        <button class="small" onclick="closeRestoreModal()">Cancel</button>
+      </div>
+      <div id="restorePreviewBody" style="margin-bottom:14px;"></div>
+      <div class="row">
+        <button onclick="closeRestoreModal()">Cancel</button>
+        <button class="primary" onclick="confirmRestore()">✓ Yes, Restore</button>
+      </div>
     </div>
   </div>
 
@@ -1788,10 +1804,23 @@
       toast('Past conversation restored!');
     }
 
+    function sanitizeBackup(src) {
+      const copy = structuredClone(src);
+      delete copy.ghToken;
+      delete copy.geminiKey;
+      delete copy.gmailUrl;
+      copy.backupDate = new Date().toISOString();
+      return copy;
+    }
+
     function openCloudModal() {
       haptic(10);
       if (state.ghToken) document.getElementById('ghTokenInp').value = state.ghToken;
       document.getElementById('cloudStatus').textContent = state.gistId ? `Linked Gist ID: ${state.gistId}` : '';
+      const hasUndo = !!localStorage.getItem('nairaflow_pre_restore');
+      document.getElementById('undoRestoreBox').innerHTML = hasUndo
+        ? `<button class="small warn" style="width:100%;" onclick="undoLastRestore()">↩️ Undo Last Restore (Revert to previous data)</button>`
+        : '';
       document.getElementById('cloudModal').style.display = 'flex';
     }
 
@@ -1806,13 +1835,14 @@
       try {
         const url = state.gistId ? `https://api.github.com/gists/${state.gistId}` : 'https://api.github.com/gists';
         const method = state.gistId ? 'PATCH' : 'POST';
+        const payloadObj = sanitizeBackup(state);
         const res = await fetch(url, {
           method,
           headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
             description: 'NairaFlow Private Backup',
             public: false,
-            files: { 'nairaflow-backup.json': { content: JSON.stringify(state, null, 2) } }
+            files: { 'nairaflow-backup.json': { content: JSON.stringify(payloadObj, null, 2) } }
           })
         });
         const data = await res.json();
@@ -1833,7 +1863,7 @@
       const token = document.getElementById('ghTokenInp').value.trim() || state.ghToken;
       if (!token || !state.gistId) { toast('Save to Cloud at least once first (or enter token)'); return; }
       const st = document.getElementById('cloudStatus');
-      st.textContent = 'Loading from Secret Gist...';
+      st.textContent = 'Checking Cloud backup...';
       try {
         const res = await fetch(`https://api.github.com/gists/${state.gistId}`, {
           headers: { 'Authorization': `Bearer ${token}` }
@@ -1841,11 +1871,9 @@
         const data = await res.json();
         const raw = data?.files?.['nairaflow-backup.json']?.content;
         if (raw) {
-          localStorage.setItem('nairaflow_v1', raw);
-          state = loadAndMigrateState();
-          save();
-          st.textContent = '✅ Restored from Cloud!';
-          toast('⬇️ Restored from Cloud!');
+          st.textContent = '';
+          closeCloudModal();
+          previewRestore(raw, 'Secret GitHub Gist');
         } else {
           st.textContent = '⚠️ Backup file not found in Gist';
         }
@@ -2137,7 +2165,7 @@
     }
 
     function exportData() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(sanitizeBackup(state), null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `nairaflow-backup-${new Date().toISOString().slice(0,10)}.json`;
@@ -2146,19 +2174,64 @@
 
     function importData(e) {
       const file = e.target.files[0];
+      e.target.value = '';
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          localStorage.setItem('nairaflow_v1', reader.result);
-          state = loadAndMigrateState();
-          save();
-          toast('Backup restored!');
-        } catch {
-          toast('Invalid backup file');
-        }
-      };
+      reader.onload = () => previewRestore(reader.result, file.name);
       reader.readAsText(file);
+    }
+
+    function previewRestore(rawJson, sourceLabel) {
+      try {
+        const parsed = JSON.parse(rawJson);
+        const bDate = parsed.backupDate
+          ? new Date(parsed.backupDate).toLocaleString()
+          : (parsed.transactions?.[0]?.date ? new Date(parsed.transactions[0].date).toLocaleString() : 'Unknown date');
+        const txCount = (parsed.transactions || []).length;
+        const totalBal = (parsed.buckets || []).reduce((s, b) => s + (Number(b.balance) || 0), 0);
+        window._pendingRestoreJson = rawJson;
+        document.getElementById('restorePreviewBody').innerHTML = `
+          <div class="tip-row"><strong>Source:</strong> ${sourceLabel}</div>
+          <div class="tip-row"><strong>Backup Date:</strong> ${bDate}</div>
+          <div class="tip-row"><strong>Contents:</strong> ${txCount} transaction(s) • Total ${fmt(totalBal)}</div>
+          <p class="muted">Your current phone data will be saved temporarily so you can undo this restore from ☁️ Cloud Sync if needed.</p>
+        `;
+        document.getElementById('restoreModal').style.display = 'flex';
+      } catch {
+        toast('Invalid backup file');
+      }
+    }
+
+    function closeRestoreModal() {
+      window._pendingRestoreJson = null;
+      document.getElementById('restoreModal').style.display = 'none';
+    }
+
+    function confirmRestore() {
+      if (!window._pendingRestoreJson) return;
+      // Keep pre-restore snapshot and preserve local secret keys/URLs
+      localStorage.setItem('nairaflow_pre_restore', localStorage.getItem('nairaflow_v1') || '');
+      const localSecrets = { ghToken: state.ghToken, geminiKey: state.geminiKey, gmailUrl: state.gmailUrl, gistId: state.gistId };
+      localStorage.setItem('nairaflow_v1', window._pendingRestoreJson);
+      state = loadAndMigrateState();
+      if (!state.ghToken && localSecrets.ghToken) state.ghToken = localSecrets.ghToken;
+      if (!state.geminiKey && localSecrets.geminiKey) state.geminiKey = localSecrets.geminiKey;
+      if (!state.gmailUrl && localSecrets.gmailUrl) state.gmailUrl = localSecrets.gmailUrl;
+      if (!state.gistId && localSecrets.gistId) state.gistId = localSecrets.gistId;
+      closeRestoreModal();
+      save();
+      toast('Restored! (Undo available in ☁️ Cloud Sync)');
+    }
+
+    function undoLastRestore() {
+      const prev = localStorage.getItem('nairaflow_pre_restore');
+      if (!prev) { toast('No previous snapshot found'); return; }
+      localStorage.setItem('nairaflow_v1', prev);
+      localStorage.removeItem('nairaflow_pre_restore');
+      state = loadAndMigrateState();
+      closeCloudModal();
+      save();
+      toast('↩️ Reverted to your data before restore!');
     }
 
     function askReset() {
@@ -2193,8 +2266,5 @@
       syncGmail(true);
     }
   </script>
-</body>
-</html>
-</script>
 </body>
 </html>
