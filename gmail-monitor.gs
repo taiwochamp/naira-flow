@@ -152,9 +152,14 @@ function doGet(e) {
     return ContentService.createTextOutput(JSON.stringify({ error: 'Unauthorized: Configure SYNC_KEY in script and pass ?key=...' }))
       .setMimeType(ContentService.MimeType.JSON);
   }
-  scanBankAlerts();
+  let scanError = '';
+  try {
+    scanBankAlerts();
+  } catch (err) {
+    scanError = err.message || String(err);
+  }
   const props = PropertiesService.getScriptProperties();
-  const alerts = JSON.parse(props.getProperty('alerts') || '[]');
-  return ContentService.createTextOutput(JSON.stringify({ alerts }))
+  const alerts = safeJsonParse(props.getProperty('alerts'), []);
+  return ContentService.createTextOutput(JSON.stringify(scanError ? { alerts, scanError } : { alerts }))
     .setMimeType(ContentService.MimeType.JSON);
 }
