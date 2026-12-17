@@ -928,15 +928,26 @@
     </div>
   </div>
 
-  <!-- Survival Mode Exit Confirmation Modal -->
+  <!-- Survival Mode Exit Confirmation Modal (with New Inflow Capture) -->
   <div id="survivalExitModal" onclick="if(event.target===this) closeSurvivalExit()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:120; align-items:center; justify-content:center; padding:16px;">
-    <div class="card" style="max-width:380px; width:100%; text-align:center;">
-      <div style="font-weight:700; font-size:1.05rem; margin-bottom:8px;">Exit Survival Mode?</div>
-      <p class="muted" style="margin-bottom:14px;">Switching to Standard Mode resumes Enjoyment &amp; Family spending caps and hides the daily survival limit bar.</p>
-      <div class="row">
-        <button onclick="closeSurvivalExit()">Stay in Survival</button>
-        <button class="primary" onclick="confirmExitSurvival()">Yes, Exit Survival</button>
+    <div class="card" style="max-width:410px; width:100%;">
+      <div style="font-weight:700; font-size:1.05rem; margin-bottom:6px;">Log New Inflow &amp; Exit Survival Mode</div>
+      <p class="muted" style="margin-bottom:12px;">Add the new money that came in and which source paid you before switching to Standard Mode.</p>
+      <div class="row" style="margin-bottom:8px;">
+        <input type="number" id="exitInflowAmt" placeholder="Inflow Amount (₦)" min="1" />
+        <select id="exitInflowSource"></select>
       </div>
+      <div style="margin-bottom:12px;">
+        <select id="exitInflowMode">
+          <option value="split">Auto-Split Across All Categories</option>
+          <option value="bills">Only → Food, Bills &amp; Survival</option>
+        </select>
+      </div>
+      <div class="row" style="margin-bottom:8px;">
+        <button onclick="closeSurvivalExit()">Stay in Survival</button>
+        <button class="primary" onclick="confirmExitSurvival(false)">✓ Log Inflow &amp; Exit</button>
+      </div>
+      <button class="small" style="width:100%;" onclick="confirmExitSurvival(true)">Already logged — just switch mode</button>
     </div>
   </div>
 
@@ -1278,6 +1289,13 @@
     function toggleSurvivalMode() {
       haptic(15);
       if (state.survivalMode) {
+        const srcSel = document.getElementById('exitInflowSource');
+        if (srcSel) {
+          srcSel.innerHTML = state.jobs.map(j => `<option value="${j.name}">${j.name}</option>`).join('') +
+            `<option value="Other Income">Other / Side Income</option>`;
+        }
+        const amtInp = document.getElementById('exitInflowAmt');
+        if (amtInp) amtInp.value = '';
         document.getElementById('survivalExitModal').style.display = 'flex';
       } else {
         state.survivalMode = true;
@@ -1290,8 +1308,31 @@
       document.getElementById('survivalExitModal').style.display = 'none';
     }
 
-    function confirmExitSurvival() {
+    function confirmExitSurvival(skipLog) {
       haptic(15);
+      if (!skipLog) {
+        const amt = parseFloat(document.getElementById('exitInflowAmt')?.value) || 0;
+        const source = document.getElementById('exitInflowSource')?.value || 'Income';
+        const mode = document.getElementById('exitInflowMode')?.value || 'split';
+        if (amt <= 0) {
+          toast('Enter the new inflow amount first (or tap "Already logged")');
+          return;
+        }
+        const allocations = applyIncomeToBuckets(amt, mode);
+        state.transactions.unshift({
+          id: 'tx_' + Date.now(),
+          source: mode === 'split' ? source : `${source} (→ ${mode})`,
+          amount: amt,
+          allocations,
+          date: new Date().toISOString()
+        });
+        state.survivalMode = false;
+        closeSurvivalExit();
+        save();
+        sendNotify('NairaFlow Income Logged', `+${fmt(amt)} from ${source}`);
+        toast(`🎉 Logged +${fmt(amt)} (${source}) & exited Survival Mode!`);
+        return;
+      }
       state.survivalMode = false;
       closeSurvivalExit();
       save();
