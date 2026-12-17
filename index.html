@@ -345,6 +345,7 @@
   </header>
 
   <main>
+    <div id="cloudSyncBanner"></div>
     <!-- Quick Set Current Cash & Survival Mode Bar (Right at the very top!) -->
     <section class="card" id="survivalCard" style="border-color: rgba(245, 158, 11, 0.45); background: linear-gradient(180deg, rgba(245,158,11,0.09), var(--surface));">
       <div class="card-title" style="margin-bottom:8px;">
@@ -2355,11 +2356,89 @@
       toast('Balances reset (Gmail link & jobs kept safe)');
     }
 
+    function idbSaveBackup(obj) {
+      if (!window.indexedDB) return;
+      try {
+        const req = indexedDB.open('nairaflow_idb', 1);
+        req.onupgradeneeded = () => { req.result.createObjectStore('kv'); };
+        req.onsuccess = () => {
+          const tx = req.result.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(JSON.stringify(obj), 'backup');
+        };
+      } catch {}
+    }
+
+    function idbRecoverIfEmpty() {
+      const hasLocalData = state.transactions.length > 0 || state.buckets.some(b => b.balance > 0);
+      if (hasLocalData || !window.indexedDB) return;
+      try {
+        const req = indexedDB.open('nairaflow_idb', 1);
+        req.onupgradeneeded = () => { req.result.createObjectStore('kv'); };
+        req.onsuccess = () => {
+          const tx = req.result.transaction('kv', 'readonly');
+          const getReq = tx.objectStore('kv').get('backup');
+          getReq.onsuccess = () => {
+            if (!getReq.result) return;
+            try {
+              const parsed = JSON.parse(getReq.result);
+              if ((parsed.transactions || []).length > 0 || (parsed.buckets || []).some(b => b.balance > 0)) {
+                localStorage.setItem('nairaflow_v1', getReq.result);
+                state = loadAndMigrateState();
+                render();
+                toast('🛡️ Auto-recovered your data from local backup!');
+              }
+            } catch {}
+          };
+        };
+      } catch {}
+    }
+
+    async function checkNewerCloudBackup() {
+      if (!state.ghToken || !state.gistId) return;
+      try {
+        const res = await fetch(`https://api.github.com/gists/${state.gistId}`, {
+          headers: { 'Authorization': `Bearer ${state.ghToken}` }
+        });
+        const data = await res.json();
+        const raw = data?.files?.['nairaflow-backup.json']?.content;
+        if (!raw) return;
+        const cloud = JSON.parse(raw);
+        const cloudTime = new Date(cloud.backupDate || 0).getTime();
+        const localTime = new Date(state.lastLocalEdit || 0).getTime();
+        const hasLocal = state.transactions.length > 0 || state.buckets.some(b => b.balance > 0);
+
+        if (!hasLocal && ((cloud.transactions || []).length > 0 || (cloud.buckets || []).some(b => b.balance > 0))) {
+          // Local was wiped; auto-restore silently while preserving local secrets
+          const localSecrets = { ghToken: state.ghToken, geminiKey: state.geminiKey, gmailUrl: state.gmailUrl, gistId: state.gistId };
+          localStorage.setItem('nairaflow_v1', raw);
+          state = loadAndMigrateState();
+          Object.assign(state, localSecrets);
+          save();
+          toast('☁️ Auto-restored your data from Cloud!');
+        } else if (cloudTime > localTime + 5000) {
+          window._newerCloudRaw = raw;
+          document.getElementById('cloudSyncBanner').innerHTML = `
+            <div class="banner warn" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <span>☁️ <strong>Newer backup in Cloud</strong> (${new Date(cloudTime).toLocaleString()})</span>
+              <div style="display:flex; gap:6px;">
+                <button class="small primary" onclick="previewRestore(window._newerCloudRaw, 'Newer Cloud Backup')">Review &amp; Load</button>
+                <button class="small" onclick="document.getElementById('cloudSyncBanner').innerHTML=''">Dismiss</button>
+              </div>
+            </div>`;
+        }
+      } catch {}
+    }
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
 
     render();
+    idbRecoverIfEmpty();
+    checkNewerCloudBackup();
     // Quietly auto-sync Gmail alerts whenever you open the app!
     if (state.gmailUrl) {
       syncGmail(true);
