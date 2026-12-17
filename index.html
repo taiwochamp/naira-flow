@@ -402,11 +402,7 @@
     </div>
     <div class="header-actions">
       <button class="small warn" onclick="openGuide()">💡 Guide</button>
-      <button class="small" onclick="openCloudModal()">☁️ Cloud</button>
-      <button class="small" id="notifyBtn" onclick="enableNotifications()">🔔</button>
-      <button class="small" onclick="exportData()">Backup</button>
-      <button class="small" onclick="document.getElementById('importFile').click()">Restore</button>
-      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+      <button class="small" onclick="openSettingsModal()">⚙️ Settings</button>
     </div>
   </header>
 
@@ -415,30 +411,42 @@
 
     <!-- TAB 1: HOME -->
     <div class="tab-panel active" id="tab-home">
-      <!-- Top 4 Reality-Check Cards -->
+      <!-- Dynamic Hero Card (Left Today in Survival Mode / Safe to Spend in Standard Mode) -->
+      <section class="card" id="heroPrimaryCard" style="border-top:4px solid var(--accent); background:linear-gradient(180deg, #ecfdf5 0%, #ffffff 70%);">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div class="stat-label" id="heroPrimaryLabel">⚡ Left Today <span class="tip-btn" onclick="showTip('safe')">?</span></div>
+            <div id="heroPrimaryVal" style="font-size:2.15rem; font-weight:900; line-height:1.15; margin:4px 0; color:var(--accent);">₦0</div>
+            <div class="stat-sub" id="heroPrimarySub">Today's cap: ₦0/day</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="small primary" onclick="openQuickCash()">✏️ Set Balance</button>
+            <button class="small" id="survivalToggleBtn" onclick="toggleSurvivalMode()">Switch Mode</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 Supporting Numbers Underneath -->
       <section class="grid-4" id="summaryGrid">
         <div class="stat-box hero-safe">
-          <div class="stat-label" style="display:flex; justify-content:space-between; align-items:center;">
-            <span>Safe to Spend <span class="tip-btn" onclick="showTip('safe')">?</span></span>
-            <button class="icon-btn" style="color:var(--accent); font-weight:700;" onclick="openQuickCash()">✏️ Edit</button>
-          </div>
+          <div class="stat-label" id="card1Label">Total Available <span class="tip-btn" onclick="showTip('safe')">?</span></div>
           <div class="stat-val" id="safeBalance" style="color:var(--accent);">₦0</div>
-          <div class="stat-sub" id="survivalPace">21-day survival pace: ₦0/day</div>
+          <div class="stat-sub" id="survivalPace">Future pace: ₦0/day</div>
         </div>
-        <div class="stat-box hero-locked">
-          <div class="stat-label">Locked (ALAT / Access) <span class="tip-btn" onclick="showTip('locked')">?</span></div>
-          <div class="stat-val" id="lockedBalance" style="color:var(--blue);">₦0</div>
-          <div class="stat-sub" id="totalBalanceSub">Rent + Savings + Loan pot</div>
-        </div>
-        <div class="stat-box hero-flex">
-          <div class="stat-label">Enjoyment Left <span class="tip-btn" onclick="showTip('enjoyment')">?</span></div>
-          <div class="stat-val" id="enjoymentLeft" style="color:var(--pink);">₦0</div>
-          <div class="stat-sub" id="enjoymentStatus">Guilt-free flex cap</div>
+        <div class="stat-box" style="border-top:3px solid #0d9488; background:linear-gradient(180deg, #f0fdfa 0%, #ffffff 60%);">
+          <div class="stat-label">🛡️ Protected Transport</div>
+          <div class="stat-val" id="transportBalance" style="color:#0f766e;">₦0</div>
+          <div class="stat-sub">Non-negotiable commute pot</div>
         </div>
         <div class="stat-box hero-income">
-          <div class="stat-label">This Month Income <span class="tip-btn" onclick="showTip('income')">?</span></div>
-          <div class="stat-val" id="monthIncome" style="color:var(--purple);">₦0</div>
-          <div class="stat-sub" id="nextPayday">Next payday: —</div>
+          <div class="stat-label">Estimated Payday <span class="tip-btn" onclick="showTip('income')">?</span></div>
+          <div class="stat-val" id="nextPaydayVal" style="color:var(--purple);">—</div>
+          <div class="stat-sub" id="monthIncomeSub">This month: ₦0</div>
+        </div>
+        <div class="stat-box hero-locked">
+          <div class="stat-label">Locked Savings <span class="tip-btn" onclick="showTip('locked')">?</span></div>
+          <div class="stat-val" id="lockedBalance" style="color:var(--blue);">₦0</div>
+          <div class="stat-sub" id="totalBalanceSub">Rent + Loan &amp; Buffer</div>
         </div>
       </section>
 
@@ -446,20 +454,19 @@
       <section class="card" id="survivalCard" style="border-color: #fcd34d; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 55%);">
         <div class="card-title" style="margin-bottom:8px;">
           <span><span id="survivalTitle">🚨 Survival Mode: ON</span> <span class="tip-btn" onclick="showTip('survival')">?</span></span>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="small primary" onclick="openQuickCash()">✏️ Set Current Balance</button>
-            <button class="small" id="survivalToggleBtn" onclick="toggleSurvivalMode()">Switch Mode</button>
-          </div>
         </div>
 
-        <!-- 1-Input Quick Balance Setter -->
+        <div id="quickCashUndoBanner"></div>
+
+        <!-- 1-Input Quick Balance Setter with Live Before/After Preview -->
         <div id="quickCashPanel" style="display:none; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px;">
           <div style="font-weight:700; font-size:0.88rem; margin-bottom:4px;">Set Total Spendable Cash</div>
-          <p class="muted" style="margin-bottom:8px;">Sets your daily <strong>Safe to Spend</strong> cash today (puts 100% into <em>Food, Bills &amp; Survival</em>, clears <em>Data/Lifestyle</em> to ₦0, and keeps your <strong>Work Transport</strong> and locked <em>Rent &amp; Loan</em> savings untouched).</p>
+          <p class="muted" style="margin-bottom:8px;">Sets your daily spendable cash and turns on Survival Mode.</p>
           <div class="row">
-            <input type="number" id="quickCashInput" placeholder="Enter total spendable cash (e.g. 50000)" />
+            <input type="number" id="quickCashInput" placeholder="Enter total spendable cash (e.g. 30000)" oninput="previewQuickSurvivalCash()" />
             <button class="primary" style="flex:0 0 auto;" onclick="applyQuickSurvivalCash()">🚨 Save Spendable Cash</button>
           </div>
+          <div id="quickCashPreview" style="margin-top:8px;"></div>
           <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
             <span class="chip" onclick="document.getElementById('quickCashPanel').style.display='none'">Close</span>
           </div>
@@ -518,20 +525,11 @@
       <div class="card-title">
         <span>📩 Gmail Bank Alert Sync <span class="tip-btn" onclick="showTip('gmail')">?</span> <span class="muted" id="lastSyncText" style="font-weight:400;"></span></span>
         <div style="display:flex; gap:6px;">
-          <button class="small" onclick="togglePanel('gmailSetupPanel')">Link Settings</button>
+          <button class="small" onclick="openSettingsModal()">⚙️ Setup</button>
           <button class="small primary" onclick="syncGmail(false)">Sync Gmail Now</button>
         </div>
       </div>
-      <div id="gmailSetupPanel" style="display:none; margin-bottom:10px;">
-        <div class="row" style="margin-bottom:6px;">
-          <input type="text" id="gmailUrlInput" placeholder="Paste your Google Apps Script Web App URL (/exec)..." onchange="saveGmailUrl()" />
-        </div>
-        <div class="row">
-          <input type="text" id="ntfyTopicInput" placeholder="ntfy topic (e.g. nairaflow-taiwo-9921)" onchange="saveNtfyTopic()" />
-          <button class="small" style="flex:0 0 auto;" onclick="testNtfyFromApp()">🔔 Test ntfy</button>
-        </div>
-        <p class="muted" style="margin-top:4px;">Watches ALAT, Access, OPay &amp; Moniepoint. Self-transfers between your banks can be ignored in 1 tap below.</p>
-      </div>
+      <div id="gmailMissingHint"></div>
       <div id="pendingCreditsBox"></div>
       <div id="pendingDebitsBox"></div>
     </section>
@@ -595,57 +593,69 @@
       <div class="grid-4" id="bucketsGrid"></div>
     </section>
 
-    <!-- 3 Jobs & Uncertain Payday Tracker -->
+    <!-- Income Sources & Payday Tracker -->
     <section class="card">
       <div class="card-title">
-        <span>💼 Your 3 Jobs <span class="tip-btn" onclick="showTip('jobs')">?</span></span>
-        <button class="small" onclick="toggleEditJobs()">Edit Jobs</button>
+        <span>💼 Income Sources <span class="tip-btn" onclick="showTip('jobs')">?</span></span>
+        <button class="small" onclick="toggleEditJobs()">Edit Sources</button>
       </div>
       <div class="grid-2" id="jobsList"></div>
       <div id="editJobsPanel" style="display:none; margin-top:10px; border-top:1px solid var(--border); padding-top:10px;">
         <div id="jobInputs" style="display:grid; gap:8px;"></div>
-        <button class="small primary" style="margin-top:8px;" onclick="saveJobs()">Save Jobs</button>
+        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+          <button class="small" onclick="addIncomeSource()">+ Add Income Source</button>
+          <button class="small primary" onclick="saveJobs()">Save Sources</button>
+        </div>
       </div>
     </section>
     </div><!-- /tab-buckets -->
 
     <!-- TAB 3: LOG MONEY IN / OUT -->
     <div class="tab-panel" id="tab-log">
-    <!-- Manual Spend & Manual Income / Screenshot Parser -->
-    <section class="grid-2">
-      <div class="card">
-        <div class="card-title"><span>💸 Log Spend / Withdrawal <span class="tip-btn" onclick="showTip('spend')">?</span></span></div>
-        <div class="row" style="margin-bottom:8px;">
-          <select id="spendBucket" onchange="updateSpendSubOptions()"></select>
-          <select id="spendSub"></select>
+      <section class="card">
+        <div style="display:flex; gap:8px; margin-bottom:14px;">
+          <button id="logModeSpendBtn" class="primary" style="flex:1;" onclick="switchLogMode('spend')">💸 Spend</button>
+          <button id="logModeIncomeBtn" style="flex:1;" onclick="switchLogMode('income')">➕ Money In</button>
         </div>
-        <div class="row" style="margin-bottom:8px;">
-          <input type="number" id="spendAmount" placeholder="Amount (₦)" />
-          <input type="text" id="spendNote" placeholder="Note (e.g. Mon commute, groceries)" />
-        </div>
-        <div class="row">
-          <button class="primary" onclick="logSpend()">Log Spend</button>
-        </div>
-      </div>
 
-      <div class="card">
-        <div class="card-title"><span>➕ Log Payday / Alert Screenshot <span class="tip-btn" onclick="showTip('payday')">?</span></span></div>
-        <textarea id="alertInput" rows="2" placeholder="Paste bank alert text or upload screenshot below..."></textarea>
-        <div style="margin-top:7px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <button class="small" onclick="document.getElementById('alertImgInput').click()">📷 Scan Alert Image</button>
-          <input type="file" id="alertImgInput" accept="image/*" style="display:none" onchange="handleAlertImage(event)" />
-          <span class="muted" id="ocrStatus"></span>
+        <!-- Spend Form -->
+        <div id="logSpendPanel">
+          <div class="card-title" style="margin-bottom:8px;"><span>Log Spend / Withdrawal <span class="tip-btn" onclick="showTip('spend')">?</span></span></div>
+          <div class="row" style="margin-bottom:8px;">
+            <select id="spendBucket" onchange="updateSpendSubOptions()"></select>
+            <select id="spendSub"></select>
+          </div>
+          <div class="row" style="margin-bottom:10px;">
+            <input type="number" id="spendAmount" placeholder="Amount (₦)" />
+            <input type="text" id="spendNote" placeholder="Note (e.g. commute, groceries)" />
+          </div>
+          <button class="primary" style="width:100%;" onclick="logSpend()">Log Spend</button>
         </div>
-        <div class="row" style="margin-top:8px;">
-          <input type="number" id="manualAmount" placeholder="Amount (₦)" />
-          <select id="jobSelect"></select>
+
+        <!-- Money In Form -->
+        <div id="logIncomePanel" style="display:none;">
+          <div class="card-title" style="margin-bottom:8px;"><span>Log Payday / Money In <span class="tip-btn" onclick="showTip('payday')">?</span></span></div>
+          <div class="row" style="margin-bottom:8px;">
+            <input type="number" id="manualAmount" placeholder="Amount (₦)" />
+            <select id="jobSelect"></select>
+          </div>
+          <div class="row" style="margin-bottom:10px;">
+            <select id="incomeTargetMode"></select>
+            <button class="primary" style="flex:0 0 auto;" onclick="logIncome()">Log Money In</button>
+          </div>
+          <div style="border-top:1px solid var(--border); padding-top:8px;">
+            <button class="small" onclick="togglePanel('scanAlertBox')">📷 Scan / Paste Bank Alert (Optional)</button>
+            <div id="scanAlertBox" style="display:none; margin-top:8px;">
+              <textarea id="alertInput" rows="2" placeholder="Paste bank alert text or upload screenshot below..."></textarea>
+              <div style="margin-top:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <button class="small" onclick="document.getElementById('alertImgInput').click()">📷 Choose Image</button>
+                <input type="file" id="alertImgInput" accept="image/*" style="display:none" onchange="handleAlertImage(event)" />
+                <span class="muted" id="ocrStatus"></span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="row" style="margin-top:8px;">
-          <select id="incomeTargetMode" style="max-width:230px;"></select>
-          <button class="primary" onclick="logIncome()">Log Money In</button>
-        </div>
-      </div>
-    </section>
+      </section>
     </div><!-- /tab-log -->
 
     <!-- TAB 5: ADVISOR -->
@@ -797,14 +807,14 @@
         <button class="small primary" onclick="closeGuide()">Close</button>
       </div>
       <div class="tip-row">
-        <strong>1. Starting Today (Survival Mode 🚨)</strong><br/>
-        Tap <strong>✏️ Set Current Balance</strong> at the top to set your daily <strong>Safe to Spend</strong> cash today (keeps your <strong>Work Transport</strong> and locked <em>Rent &amp; Loan</em> savings untouched). Exiting Survival Mode requires confirmation.
+        <strong>1. Left Today &amp; Survival Mode 🚨</strong><br/>
+        In Survival Mode, <strong>Left Today</strong> is your main number. Tap <strong>✏️ Set Balance</strong> to preview and set your daily spendable cash (keeps <strong>Work Transport</strong> and locked savings untouched). If you overspend today, tomorrow's daily cap automatically adjusts so your money still lasts.
       </div>
       <div class="tip-row">
-        <strong>2. 6 Categories + Subcategories 🗂️</strong><br/>
-        • <strong>Work Transport (Non-Negotiable):</strong> <em>ReelFruit (Mon-Wed ₦5k/day)</em> &amp; <em>Eleba (2x/mo ₦6k)</em> — protected even in Survival Mode.<br/>
-        • <strong>Food, Bills &amp; Survival:</strong> <em>Foodstuff (₦50k+ monthly)</em>, daily meals &amp; bills.<br/>
-        • <strong>Internet &amp; Data:</strong> Both <em>Unlimited Internet (₦25k/mo)</em> &amp; <em>Away / Mobile Data</em> live here.<br/>
+        <strong>2. Categories + Subcategories 🗂️</strong><br/>
+        • <strong>Work Transport (Protected):</strong> Non-negotiable commute money, safe even in Survival Mode.<br/>
+        • <strong>Food, Bills &amp; Survival:</strong> Monthly foodstuff, daily meals &amp; utility bills.<br/>
+        • <strong>Internet &amp; Data:</strong> Both home unlimited plans &amp; away mobile data share one pot.<br/>
         Tap <strong>+ New Category</strong> or <strong>Subs</strong> on any card to customize &amp; sync!
       </div>
       <div class="tip-row">
@@ -812,25 +822,60 @@
         Transferring between your accounts triggers a Debit and Credit alert. NairaFlow detects matching pairs—tap <strong>✓ Confirm Pair (1 Tap)</strong> so internal moves never double-count.
       </div>
       <div class="tip-row">
-        <strong>4. Large Credit Trigger &amp; Auto-Split 💼</strong><br/>
-        Credits above your <strong>Large Credit Threshold</strong> (default ₦80k, editable in <em>Edit Jobs</em>) trigger an alert. Splitting a salary exits Survival Mode and divides across all your Categories.
+        <strong>4. Income Sources &amp; Auto-Split 💼</strong><br/>
+        Add 1 or more income sources under <strong>Categories → Income Sources</strong>. Credits above your <strong>Large Credit Threshold</strong> trigger an alert and exit Survival Mode when split.
       </div>
       <div class="tip-row">
         <strong>5. Gemini AI (Text, 🎙️ Voice &amp; 📷 Screenshots) 🧠</strong><br/>
         Ask anything or attach a receipt/alert image. Whenever Gemini suggests logging a spend or changing a goal, it shows a <strong>✓ Confirm / ✕ Cancel</strong> banner first—nothing changes until you approve.
       </div>
       <div class="tip-row">
-        <strong>6. Auto Cloud Backup &amp; Safe Restore ☁️</strong><br/>
-        Once your GitHub token is linked in <strong>☁️ Cloud Sync</strong>, every change (including custom categories &amp; subcategories) auto-saves to your private Secret Gist.
+        <strong>6. Settings, Cloud Backup &amp; Safe Restore ⚙️</strong><br/>
+        Open <strong>⚙️ Settings</strong> in the top bar anytime to configure Gmail Sync, <code>ntfy</code> push alerts, Secret Gist Cloud Backup, or JSON Export/Restore.
       </div>
     </div>
   </div>
 
-  <!-- Custom Reset Confirmation Modal (Preserves Gmail Link & Jobs!) -->
+  <!-- Settings Modal (Gmail, ntfy, Cloud, Notifications, Backup/Restore) -->
+  <div id="settingsModal" onclick="if(event.target===this) closeSettingsModal()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:110; align-items:center; justify-content:center; padding:16px;">
+    <div class="card" style="max-width:460px; width:100%; max-height:86vh; overflow-y:auto;">
+      <div class="card-title">
+        <span>⚙️ Settings &amp; Sync</span>
+        <button class="small" onclick="closeSettingsModal()">Done</button>
+      </div>
+
+      <div class="tip-row">
+        <div style="font-weight:700; margin-bottom:6px;">📩 Gmail Bank Alert Sync</div>
+        <input type="text" id="gmailUrlInput" placeholder="Paste your Apps Script Web App URL (/exec?key=...)" onchange="saveGmailUrl()" style="margin-bottom:6px;" />
+        <p class="muted">Watches your bank alerts. Self-transfers can be cleared in 1 tap on Home.</p>
+      </div>
+
+      <div class="tip-row">
+        <div style="font-weight:700; margin-bottom:6px;">🔔 Push Notifications (ntfy &amp; Browser)</div>
+        <div class="row" style="margin-bottom:6px;">
+          <input type="text" id="ntfyTopicInput" placeholder="ntfy topic (e.g. my-nairaflow-alerts)" onchange="saveNtfyTopic()" />
+          <button class="small" style="flex:0 0 auto;" onclick="testNtfyFromApp()">Test ntfy</button>
+        </div>
+        <button class="small" id="notifyBtn" onclick="enableNotifications()">Enable Browser Notifications</button>
+      </div>
+
+      <div class="tip-row">
+        <div style="font-weight:700; margin-bottom:6px;">☁️ Cloud &amp; File Backup</div>
+        <div class="row">
+          <button class="small primary" onclick="closeSettingsModal(); openCloudModal();">☁️ Cloud Sync (Gist)</button>
+          <button class="small" onclick="exportData()">Export JSON</button>
+          <button class="small" onclick="document.getElementById('importFile').click()">Restore JSON</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Reset Confirmation Modal (Preserves Gmail Link & Income Sources!) -->
   <div id="resetModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:100; align-items:center; justify-content:center; padding:16px;">
     <div class="card" style="max-width:380px; width:100%; text-align:center;">
       <div style="font-weight:700; font-size:1.05rem; margin-bottom:8px;">Reset Balances &amp; Logs?</div>
-      <p class="muted" style="margin-bottom:14px;">This resets your bucket balances and transaction logs to ₦0, while <strong>keeping your Gmail Sync URL and 3 Job settings safe</strong>.</p>
+      <p class="muted" style="margin-bottom:14px;">This resets your category balances and transaction logs to ₦0, while <strong>keeping your Gmail Sync URL and Income Sources safe</strong>.</p>
       <div class="row">
         <button onclick="closeReset()">Cancel</button>
         <button style="background:var(--danger); color:#fff; border-color:var(--danger);" onclick="confirmReset()">Yes, Reset</button>
@@ -903,20 +948,18 @@
     // Non-Negotiable (13%): Work Transport (ReelFruit Mon-Wed 5k/day + Eleba 2x/mo 6k = ~77k/mo)
     // Spendable (43%): Food/Bills/Survival 24% + Internet & Data 8% + Lifestyle & Family 11%
     const DEFAULT_BUCKETS = [
-      { id: 'rent', name: 'Rent (Savings)', pct: 24, balance: 0, color: '#2563eb', locked: true, bank: 'Keep in ALAT / Access', subs: ['Rent Target (₦600k)', 'House / Caution'] },
+      { id: 'rent', name: 'Rent (Savings)', pct: 24, balance: 0, color: '#2563eb', locked: true, bank: 'Keep in Savings', subs: ['Monthly Rent Saving', 'House / Caution'] },
       { id: 'loan', name: 'Loan & Buffer', pct: 20, balance: 0, color: '#ea580c', locked: true, bank: 'Debt + Emergency', subs: ['Loan Repayment', 'Emergency Buffer'] },
-      { id: 'transport', name: 'Work Transport', pct: 13, monthlyTarget: 77000, balance: 0, color: '#0d9488', locked: false, nonNegotiable: true, bank: 'Protected in Survival', subs: ['ReelFruit (Mon-Wed ₦5k/day)', 'Eleba (2x/mo ₦6k)', 'Other Work Commute'] },
-      { id: 'bills', name: 'Food, Bills & Survival', pct: 24, monthlyTarget: 50000, balance: 0, color: '#16a34a', locked: false, bank: 'OPay / Foodstuff ₦50k+', subs: ['Foodstuff (Monthly ₦50k+)', 'Daily Survival Cash', 'Electricity & Home Bills', 'Personal / Other'] },
-      { id: 'data', name: 'Internet & Data', pct: 8, monthlyTarget: 25000, balance: 0, color: '#ca8a04', locked: false, bank: 'Unlimited + Away Data', subs: ['Unlimited Internet (₦25k/mo)', 'Away / Mobile Data', 'Airtime & Calls'] },
+      { id: 'transport', name: 'Work Transport', pct: 13, monthlyTarget: 50000, balance: 0, color: '#0d9488', locked: false, nonNegotiable: true, bank: 'Protected in Survival', subs: ['Weekday Commute', 'Occasional Trips', 'Other Work Commute'] },
+      { id: 'bills', name: 'Food, Bills & Survival', pct: 24, monthlyTarget: 50000, balance: 0, color: '#16a34a', locked: false, bank: 'Foodstuff + Daily', subs: ['Foodstuff (Monthly)', 'Daily Survival Cash', 'Electricity & Home Bills', 'Personal / Other'] },
+      { id: 'data', name: 'Internet & Data', pct: 8, monthlyTarget: 25000, balance: 0, color: '#ca8a04', locked: false, bank: 'Unlimited + Away Data', subs: ['Unlimited Internet', 'Away / Mobile Data', 'Airtime & Calls'] },
       { id: 'enjoyment', name: 'Lifestyle & Family', pct: 11, balance: 0, color: '#db2777', locked: false, bank: 'Strict Flex Cap', subs: ['Enjoyment / Outings', 'Family & Friends', 'Subscriptions'] }
     ];
 
     const DEFAULT_STATE = {
       buckets: structuredClone(DEFAULT_BUCKETS),
       jobs: [
-        { name: 'Job 1 (Main)', day: 25, expected: 150000 },
-        { name: 'Job 2 (Side)', day: 15, expected: 100000 },
-        { name: 'Job 3 (Freelance)', day: 5, expected: 50000 }
+        { name: 'Main Income', day: 25, expected: 150000 }
       ],
       rentGoal: { target: 500000, monthsLeft: 4 },
       loanGoal: { initial: 100000, remaining: 100000 },
@@ -931,7 +974,7 @@
       pendingCredits: [],
       pendingDebits: [],
       chat: [
-        { role: 'ai', text: "Welcome to NairaFlow! Your money is organized into 6 Categories with Subcategories—including protected Work Transport (ReelFruit & Eleba), Foodstuff (₦50k+), and combined Internet & Data (Unlimited + Away)." }
+        { role: 'ai', text: "Welcome to NairaFlow! Tap 'Set Balance' on Home to enter your spendable cash today, or customize your Categories, Subcategories, and Income Sources." }
       ]
     };
 
@@ -949,7 +992,7 @@
         if (!s.pendingDebits) s.pendingDebits = [];
         if (!s.syncedIds) s.syncedIds = [];
         if (!s.transactions) s.transactions = [];
-        if (!s.jobs || s.jobs.length < 3) s.jobs = structuredClone(DEFAULT_STATE.jobs);
+        if (!s.jobs || !s.jobs.length) s.jobs = structuredClone(DEFAULT_STATE.jobs);
 
         const existingMap = {};
         (s.buckets || []).forEach(b => { existingMap[b.id] = b; });
@@ -1118,6 +1161,70 @@
       document.getElementById('guideModal').style.display = 'none';
     }
 
+    function openSettingsModal() {
+      haptic(10);
+      document.getElementById('settingsModal').style.display = 'flex';
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').style.display = 'none';
+    }
+
+    function switchLogMode(mode) {
+      haptic(10);
+      const isSpend = mode !== 'income';
+      document.getElementById('logSpendPanel').style.display = isSpend ? 'block' : 'none';
+      document.getElementById('logIncomePanel').style.display = isSpend ? 'none' : 'block';
+      document.getElementById('logModeSpendBtn').className = isSpend ? 'primary' : '';
+      document.getElementById('logModeIncomeBtn').className = isSpend ? '' : 'primary';
+    }
+
+    function getSurvivalMetrics(safeOverride) {
+      const now = new Date();
+      const sDays = state.survivalTargetDate
+        ? Math.max(1, Math.ceil((new Date(state.survivalTargetDate + 'T23:59:59') - now) / 86400000))
+        : (state.survivalDays || 21);
+      const safeTotal = safeOverride !== undefined
+        ? safeOverride
+        : state.buckets.filter(b => !b.locked && !b.nonNegotiable).reduce((s, b) => s + b.balance, 0);
+      const spentToday = state.transactions
+        .filter(t => {
+          if (t.amount >= 0) return false;
+          const bMeta = state.buckets.find(x => x.id === t.bucketId);
+          if (bMeta && bMeta.nonNegotiable) return false;
+          const d = new Date(t.date);
+          return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        })
+        .reduce((s, t) => s + Math.abs(t.amount), 0);
+      const startOfDaySafe = safeTotal + spentToday;
+      const todayAllowance = startOfDaySafe / sDays;
+      const leftToday = todayAllowance - spentToday;
+      const futureDays = Math.max(1, sDays - 1);
+      const futureDailyCap = sDays > 1 ? (safeTotal / futureDays) : safeTotal;
+      return { sDays, safeTotal, spentToday, startOfDaySafe, todayAllowance, leftToday, futureDays, futureDailyCap };
+    }
+
+    function previewQuickSurvivalCash() {
+      const box = document.getElementById('quickCashPreview');
+      if (!box) return;
+      const raw = document.getElementById('quickCashInput').value;
+      const val = parseFloat(raw);
+      if (raw === '' || isNaN(val) || val < 0) { box.innerHTML = ''; return; }
+      const billsNow = state.buckets.find(b => b.id === 'bills')?.balance || 0;
+      const otherSafeNow = state.buckets.filter(b => !b.locked && !b.nonNegotiable && b.id !== 'bills').reduce((s, b) => s + b.balance, 0);
+      const transportNow = state.buckets.filter(b => !b.locked && b.nonNegotiable).reduce((s, b) => s + b.balance, 0);
+      const lockedNow = state.buckets.filter(b => b.locked).reduce((s, b) => s + b.balance, 0);
+      const m = getSurvivalMetrics(val);
+      box.innerHTML = `
+        <div class="tip-row" style="margin-bottom:0; font-size:0.78rem;">
+          <strong>Before → After Preview:</strong><br/>
+          • Food, Bills &amp; Survival: ${fmt(billsNow)} → <strong>${fmt(val)}</strong><br/>
+          • Data &amp; Lifestyle: ${fmt(otherSafeNow)} → <strong>₦0</strong><br/>
+          • Work Transport (${fmt(transportNow)}) &amp; Locked (${fmt(lockedNow)}): <strong>Untouched</strong><br/>
+          • Today's cap: <strong>${fmt(m.todayAllowance)}/day</strong> • Future ${m.futureDays}d: <strong>${fmt(m.futureDailyCap)}/day</strong>
+        </div>`;
+    }
+
     function openQuickCash() {
       haptic(12);
       const p = document.getElementById('quickCashPanel');
@@ -1127,6 +1234,7 @@
         const safeNow = state.buckets.filter(b => !b.locked && !b.nonNegotiable).reduce((s, b) => s + b.balance, 0);
         const inp = document.getElementById('quickCashInput');
         inp.value = safeNow > 0 ? Math.round(safeNow) : '';
+        previewQuickSurvivalCash();
         setTimeout(() => inp.focus(), 50);
       }
     }
@@ -1135,9 +1243,13 @@
       haptic(20);
       const val = parseFloat(document.getElementById('quickCashInput').value);
       if (isNaN(val) || val < 0) {
-        toast('Enter your spendable cash balance first (e.g. 50000)');
+        toast('Enter your spendable cash balance first (e.g. 30000)');
         return;
       }
+      window._preQuickCashSnapshot = {
+        balances: state.buckets.map(b => ({ id: b.id, balance: b.balance })),
+        survivalMode: state.survivalMode
+      };
       // Keep locked savings AND non-negotiable Work Transport intact; set discretionary spendable cash to val
       state.buckets.forEach(b => {
         if (!b.locked && !b.nonNegotiable) b.balance = (b.id === 'bills') ? val : 0;
@@ -1145,8 +1257,22 @@
       state.survivalMode = true;
       state.hasSetInitialCash = true;
       document.getElementById('quickCashPanel').style.display = 'none';
+      const m = getSurvivalMetrics(val);
       save();
-      toast(`🚨 Daily cash set to ${fmt(val)} (${fmt(val / (state.survivalDays || 21))}/day) — Work Transport safe!`);
+      toast(`🚨 Spendable cash set to ${fmt(val)} • Today's cap: ${fmt(m.todayAllowance)}/day`);
+    }
+
+    function undoQuickCash() {
+      const snap = window._preQuickCashSnapshot;
+      if (!snap) return;
+      snap.balances.forEach(item => {
+        const b = state.buckets.find(x => x.id === item.id);
+        if (b) b.balance = item.balance;
+      });
+      state.survivalMode = snap.survivalMode;
+      window._preQuickCashSnapshot = null;
+      save();
+      toast('↩️ Previous category balances restored!');
     }
 
     function toggleSurvivalMode() {
@@ -1421,9 +1547,7 @@
       const safeTotal = safeBuckets.reduce((s, b) => s + b.balance, 0);
       const grandTotal = lockedTotal + protectedTotal + safeTotal;
       const now = new Date();
-      const sDays = state.survivalTargetDate
-        ? Math.max(1, Math.ceil((new Date(state.survivalTargetDate + 'T23:59:59') - now) / 86400000))
-        : (state.survivalDays || 21);
+      const { sDays, spentToday, startOfDaySafe, todayAllowance, leftToday, futureDays, futureDailyCap } = getSurvivalMetrics(safeTotal);
       const dailyCap = safeTotal / sDays;
       const targetDateObj = state.survivalTargetDate
         ? new Date(state.survivalTargetDate + 'T12:00:00')
@@ -1431,23 +1555,79 @@
       const targetDateStr = targetDateObj.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' });
       const targetIso = targetDateObj.toISOString().slice(0, 10);
 
-      // Daily discretionary spend excludes non-negotiable work transport
-      const spentToday = state.transactions
-        .filter(t => {
-          if (t.amount >= 0) return false;
-          const bMeta = state.buckets.find(x => x.id === t.bucketId);
-          if (bMeta && bMeta.nonNegotiable) return false;
-          const d = new Date(t.date);
-          return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-        })
-        .reduce((s, t) => s + Math.abs(t.amount), 0);
+      const enjBucket = state.buckets.find(b => b.id === 'enjoyment') || { balance: 0 };
+      const monthCredits = state.transactions.filter(t => {
+        const d = new Date(t.date);
+        return t.amount > 0 && !t.isAdjustment && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      });
+      const monthDebits = state.transactions.filter(t => {
+        const d = new Date(t.date);
+        return t.amount < 0 && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      });
+      const monthIncomeTotal = monthCredits.reduce((s, t) => s + t.amount, 0);
 
-      // Fix double-counting: today's allowance is based on start-of-day cash (safeTotal + spentToday)
-      const startOfDaySafe = safeTotal + spentToday;
-      const todayAllowance = startOfDaySafe / sDays;
-      const leftToday = todayAllowance - spentToday;
-      const futureDays = Math.max(1, sDays - 1);
-      const futureDailyCap = sDays > 1 ? (safeTotal / futureDays) : safeTotal;
+      // Next payday
+      const today = now.getDate();
+      const sortedJobs = [...state.jobs].sort((a, b) => {
+        const da = a.day >= today ? a.day - today : 30 + a.day - today;
+        const db = b.day >= today ? b.day - today : 30 + b.day - today;
+        return da - db;
+      });
+      const nj = sortedJobs[0];
+      const daysLeft = nj ? (nj.day >= today ? nj.day - today : 30 + nj.day - today) : null;
+
+      // Dynamic Hero Card: Left Today (Survival ON) vs Safe to Spend (Survival OFF)
+      const heroCard = document.getElementById('heroPrimaryCard');
+      const heroLabel = document.getElementById('heroPrimaryLabel');
+      const heroVal = document.getElementById('heroPrimaryVal');
+      const heroSub = document.getElementById('heroPrimarySub');
+      if (state.survivalMode) {
+        const over = leftToday < 0;
+        heroCard.style.borderTopColor = over ? 'var(--danger)' : 'var(--accent)';
+        heroCard.style.background = over
+          ? 'linear-gradient(180deg, #fef2f2 0%, #ffffff 70%)'
+          : 'linear-gradient(180deg, #ecfdf5 0%, #ffffff 70%)';
+        heroLabel.innerHTML = `⚡ Left Today <span class="tip-btn" onclick="showTip('safe')">?</span>`;
+        heroVal.textContent = over ? `−${fmt(Math.abs(leftToday))}` : fmt(leftToday);
+        heroVal.style.color = over ? 'var(--danger)' : 'var(--accent)';
+        heroSub.innerHTML = over
+          ? `Over by ${fmt(Math.abs(leftToday))} today → next ${futureDays}d adjusted to <strong>${fmt(futureDailyCap)}/day</strong>`
+          : `Today's cap: <strong>${fmt(todayAllowance)}/day</strong> • Spent today: <strong>${fmt(spentToday)}</strong>`;
+      } else {
+        heroCard.style.borderTopColor = 'var(--accent)';
+        heroCard.style.background = 'linear-gradient(180deg, #ecfdf5 0%, #ffffff 70%)';
+        heroLabel.innerHTML = `💳 Safe to Spend <span class="tip-btn" onclick="showTip('safe')">?</span>`;
+        heroVal.textContent = fmt(safeTotal);
+        heroVal.style.color = 'var(--accent)';
+        heroSub.innerHTML = `Enjoyment cap left: <strong>${fmt(enjBucket.balance)}</strong> • Total across all: <strong>${fmt(grandTotal)}</strong>`;
+      }
+
+      // 4 Supporting Cards Underneath
+      if (state.survivalMode) {
+        document.getElementById('card1Label').innerHTML = `Total Available <span class="tip-btn" onclick="showTip('safe')">?</span>`;
+        document.getElementById('safeBalance').textContent = fmt(safeTotal);
+        document.getElementById('survivalPace').textContent = `Next ${futureDays}d pace: ${fmt(futureDailyCap)}/day`;
+      } else {
+        document.getElementById('card1Label').innerHTML = `Enjoyment Left <span class="tip-btn" onclick="showTip('enjoyment')">?</span>`;
+        document.getElementById('safeBalance').textContent = fmt(enjBucket.balance);
+        document.getElementById('survivalPace').textContent = enjBucket.balance <= 0 ? '₦0 left — pause flexing!' : 'Lifestyle & Family cap';
+      }
+      document.getElementById('transportBalance').textContent = fmt(protectedTotal);
+      document.getElementById('nextPaydayVal').textContent = nj ? (daysLeft === 0 ? 'Today' : `${daysLeft}d`) : '—';
+      document.getElementById('monthIncomeSub').textContent = `${nj ? nj.name : 'No source'} • Mo: ${fmt(monthIncomeTotal)}`;
+      document.getElementById('lockedBalance').textContent = fmt(lockedTotal);
+      document.getElementById('totalBalanceSub').textContent = `Total all pots: ${fmt(grandTotal)}`;
+
+      // Undo banner for Set Balance
+      const undoBanner = document.getElementById('quickCashUndoBanner');
+      if (undoBanner) {
+        undoBanner.innerHTML = window._preQuickCashSnapshot
+          ? `<div class="banner" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span>✅ Balance updated.</span>
+              <button class="small warn" onclick="undoQuickCash()">↩️ Undo Balance Change</button>
+            </div>`
+          : '';
+      }
 
       // Render Top Interactive Survival Mode Card
       const sCard = document.getElementById('survivalCard');
@@ -1462,6 +1642,9 @@
         sTitle.innerHTML = `<span class="live-dot"></span>🚨 Survival Mode: ON`;
         const todayPct = todayAllowance > 0 ? Math.min(100, Math.round((spentToday / todayAllowance) * 100)) : (spentToday > 0 ? 100 : 0);
         const barColor = spentToday > todayAllowance ? 'var(--danger)' : (todayPct > 75 ? 'var(--warn)' : 'var(--accent)');
+        const overspendNote = leftToday < 0
+          ? `<div class="muted" style="margin-top:4px; color:var(--danger); font-weight:600;">⚠️ Over by ${fmt(Math.abs(leftToday))} today → tomorrow's pace lowered to ${fmt(futureDailyCap)}/day so cash lasts until ${targetDateStr}.</div>`
+          : `<div class="job-meta" style="margin-top:5px;">Non-essentials paused • Work Transport stays untouched</div>`;
         sBody.innerHTML = `
           <div class="grid-2" style="gap:12px; align-items:center;">
             <div>
@@ -1471,9 +1654,6 @@
               </div>
               <div class="muted" style="margin-top:3px;">
                 Future ${futureDays}d pace: <strong>${fmt(futureDailyCap)}/day</strong> • Until <strong>${targetDateStr} (Est.)</strong>
-              </div>
-              <div class="muted" style="margin-top:3px; color:#0f766e; font-weight:600;">
-                🛡️ Work Transport Protected: ${fmt(protectedTotal)} (excluded from daily cap)
               </div>
               <div class="row" style="margin-top:8px; align-items:center;">
                 <input type="range" min="7" max="35" value="${Math.min(35, Math.max(7, sDays))}" oninput="updateSurvivalDays(this.value)" style="flex:2;" />
@@ -1488,7 +1668,7 @@
                 </span>
               </div>
               <div class="bar-bg"><div class="bar-fill" style="width:${todayPct}%; background:${barColor};"></div></div>
-              <div class="job-meta" style="margin-top:5px;">Non-essentials paused • Work Transport stays untouched</div>
+              ${overspendNote}
             </div>
           </div>
         `;
@@ -1498,39 +1678,6 @@
         sTitle.innerHTML = `<span class="live-dot green"></span>✅ Standard Auto-Split Mode`;
         sBody.innerHTML = `<div class="muted">Salaries split across all ${state.buckets.length} Categories (Work Transport protected: ${fmt(protectedTotal)}). Tap <strong>Switch Mode</strong> anytime cash gets tight.</div>`;
       }
-
-      document.getElementById('safeBalance').textContent = fmt(safeTotal);
-      document.getElementById('survivalPace').textContent = `Today: ${fmt(todayAllowance)}/day • Next ${futureDays}d: ${fmt(futureDailyCap)}/day`;
-      document.getElementById('lockedBalance').textContent = fmt(lockedTotal);
-      document.getElementById('totalBalanceSub').textContent = `Total (incl. Work Transport ${fmt(protectedTotal)}): ${fmt(grandTotal)}`;
-
-      const enjBucket = state.buckets.find(b => b.id === 'enjoyment') || { balance: 0 };
-      const enjEl = document.getElementById('enjoymentLeft');
-      enjEl.textContent = fmt(enjBucket.balance);
-      enjEl.style.color = enjBucket.balance <= 2000 ? 'var(--warn)' : 'var(--text)';
-      document.getElementById('enjoymentStatus').textContent =
-        enjBucket.balance <= 0 ? '₦0 left — pause flexing!' : 'Lifestyle & Family cap';
-
-      const monthCredits = state.transactions.filter(t => {
-        const d = new Date(t.date);
-        return t.amount > 0 && !t.isAdjustment && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-      });
-      const monthDebits = state.transactions.filter(t => {
-        const d = new Date(t.date);
-        return t.amount < 0 && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-      });
-      document.getElementById('monthIncome').textContent = fmt(monthCredits.reduce((s, t) => s + t.amount, 0));
-
-      // Next payday
-      const today = now.getDate();
-      const sortedJobs = [...state.jobs].sort((a, b) => {
-        const da = a.day >= today ? a.day - today : 30 + a.day - today;
-        const db = b.day >= today ? b.day - today : 30 + b.day - today;
-        return da - db;
-      });
-      const nj = sortedJobs[0];
-      const daysLeft = nj.day >= today ? nj.day - today : 30 + nj.day - today;
-      document.getElementById('nextPayday').textContent = `Target: ${nj.name} (~${daysLeft === 0 ? 'Today' : daysLeft + 'd'})`;
 
       // Priority #1: Rent Target (600k in 4 months)
       const rentBal = state.buckets.find(b => b.id === 'rent')?.balance || 0;
@@ -1664,8 +1811,11 @@
       if (gInp && state.gmailUrl && document.activeElement !== gInp) gInp.value = state.gmailUrl;
       const nInp = document.getElementById('ntfyTopicInput');
       if (nInp && state.ntfyTopic && document.activeElement !== nInp) nInp.value = state.ntfyTopic;
-      if (!state.gmailUrl) {
-        document.getElementById('gmailSetupPanel').style.display = 'block';
+      const gHint = document.getElementById('gmailMissingHint');
+      if (gHint) {
+        gHint.innerHTML = state.gmailUrl
+          ? ''
+          : `<div class="muted" style="margin-bottom:6px;">Not linked yet — tap <strong>⚙️ Setup</strong> to add your Gmail sync link.</div>`;
       }
       document.getElementById('lastSyncText').textContent = state.lastSync ? `(Last checked ${state.lastSync})` : '';
 
@@ -2825,36 +2975,50 @@
       save();
     }
 
+    function renderJobInputs() {
+      document.getElementById('jobInputs').innerHTML = state.jobs.map((j, i) => `
+        <div class="row">
+          <input type="text" id="jname_${i}" value="${j.name}" placeholder="Source name" />
+          <input type="number" id="jday_${i}" value="${j.day}" min="1" max="31" placeholder="Day" style="max-width:75px;" />
+          <input type="number" id="jexp_${i}" value="${j.expected}" placeholder="Amount" />
+          ${state.jobs.length > 1 ? `<button class="icon-btn" style="flex:0 0 auto;" title="Remove source" onclick="removeIncomeSource(${i})">✕</button>` : ''}
+        </div>
+      `).join('') + `
+        <div style="margin-top:6px;">
+          <div class="stat-label" style="margin-bottom:3px;">Large Credit Trigger Threshold (₦) — alerts &amp; exits Survival Mode on split</div>
+          <input type="number" id="creditThresholdInp" value="${state.creditThreshold || 80000}" min="1000" />
+        </div>`;
+    }
+
     function toggleEditJobs() {
       const p = document.getElementById('editJobsPanel');
       const showing = p.style.display === 'block';
       p.style.display = showing ? 'none' : 'block';
-      if (!showing) {
-        document.getElementById('jobInputs').innerHTML = state.jobs.map((j, i) => `
-          <div class="row">
-            <input type="text" id="jname_${i}" value="${j.name}" placeholder="Job name" />
-            <input type="number" id="jday_${i}" value="${j.day}" min="1" max="31" placeholder="Day" style="max-width:80px;" />
-            <input type="number" id="jexp_${i}" value="${j.expected}" placeholder="Amount" />
-          </div>
-        `).join('') + `
-          <div style="margin-top:6px;">
-            <div class="stat-label" style="margin-bottom:3px;">Large Credit Trigger Threshold (₦) — alerts &amp; exits Survival Mode on split</div>
-            <input type="number" id="creditThresholdInp" value="${state.creditThreshold || 80000}" min="1000" />
-          </div>`;
-      }
+      if (!showing) renderJobInputs();
+    }
+
+    function addIncomeSource() {
+      state.jobs.push({ name: `Income ${state.jobs.length + 1}`, day: 25, expected: 50000 });
+      renderJobInputs();
+    }
+
+    function removeIncomeSource(idx) {
+      if (state.jobs.length <= 1) { toast('Keep at least 1 income source'); return; }
+      state.jobs.splice(idx, 1);
+      renderJobInputs();
     }
 
     function saveJobs() {
       state.jobs = state.jobs.map((j, i) => ({
-        name: document.getElementById(`jname_${i}`).value.trim() || j.name,
-        day: Math.min(31, Math.max(1, parseInt(document.getElementById(`jday_${i}`).value) || j.day)),
-        expected: parseFloat(document.getElementById(`jexp_${i}`).value) || j.expected
+        name: document.getElementById(`jname_${i}`)?.value.trim() || j.name,
+        day: Math.min(31, Math.max(1, parseInt(document.getElementById(`jday_${i}`)?.value) || j.day)),
+        expected: parseFloat(document.getElementById(`jexp_${i}`)?.value) || j.expected
       }));
       const th = parseFloat(document.getElementById('creditThresholdInp')?.value);
       if (!isNaN(th) && th >= 1000) state.creditThreshold = th;
       document.getElementById('editJobsPanel').style.display = 'none';
       save();
-      toast('Jobs & threshold updated!');
+      toast('Income sources & threshold updated!');
     }
 
     function exportData() {
