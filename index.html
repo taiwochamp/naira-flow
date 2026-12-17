@@ -967,8 +967,14 @@
     }
 
     function save() {
+      state.lastLocalEdit = new Date().toISOString();
       localStorage.setItem('nairaflow_v1', JSON.stringify(state));
+      idbSaveBackup(state);
       render();
+      if (state.ghToken) {
+        clearTimeout(window._cloudSaveTimer);
+        window._cloudSaveTimer = setTimeout(() => cloudSave(true), 2000);
+      }
     }
 
     function fmt(n) {
