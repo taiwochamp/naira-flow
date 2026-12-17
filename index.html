@@ -358,14 +358,13 @@
 
       <!-- 1-Input Quick Balance Setter -->
       <div id="quickCashPanel" style="display:none; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px;">
-        <div style="font-weight:700; font-size:0.88rem; margin-bottom:4px;">How much total spendable cash do you have left right now?</div>
-        <p class="muted" style="margin-bottom:8px;">Sets your real starting cash today: puts 100% into <strong>Bills &amp; Survival</strong> and sets Rent/Loan/Enjoyment buckets to ₦0 until your next salary lands.</p>
+        <div style="font-weight:700; font-size:0.88rem; margin-bottom:4px;">Set Total Spendable Cash</div>
+        <p class="muted" style="margin-bottom:8px;">Sets your combined <strong>Safe to Spend</strong> cash today (puts 100% into <em>Bills &amp; Survival</em>, clears <em>Data/Family/Enjoyment</em> to ₦0, and keeps your locked <em>Rent, Buffer &amp; Loan</em> savings untouched).</p>
         <div class="row">
-          <input type="number" id="quickCashInput" placeholder="Type exact balance (e.g. 44201)" />
-          <button class="primary" style="flex:0 0 auto;" onclick="applyQuickSurvivalCash()">🚨 Save Current Balance</button>
+          <input type="number" id="quickCashInput" placeholder="Enter total spendable cash (e.g. 50000)" />
+          <button class="primary" style="flex:0 0 auto;" onclick="applyQuickSurvivalCash()">🚨 Save Spendable Cash</button>
         </div>
         <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <span class="chip" onclick="document.getElementById('quickCashInput').value='44201'; applyQuickSurvivalCash();">⚡ 1-Tap: Set to ₦44,201</span>
           <span class="chip" onclick="document.getElementById('quickCashPanel').style.display='none'">Close</span>
         </div>
       </div>
@@ -758,12 +757,12 @@
     const DEFAULT_STATE = {
       buckets: structuredClone(DEFAULT_BUCKETS),
       jobs: [
-        { name: 'ReelFruit (Main)', day: 25, expected: 255000 },
-        { name: 'TechClout', day: 30, expected: 275000 },
-        { name: 'Eleba Restaurant', day: 13, expected: 100000 }
+        { name: 'Job 1 (Main)', day: 25, expected: 150000 },
+        { name: 'Job 2 (Side)', day: 15, expected: 100000 },
+        { name: 'Job 3 (Freelance)', day: 5, expected: 50000 }
       ],
-      rentGoal: { target: 600000, monthsLeft: 4 },
-      loanGoal: { initial: 150000, remaining: 150000 },
+      rentGoal: { target: 500000, monthsLeft: 4 },
+      loanGoal: { initial: 100000, remaining: 100000 },
       survivalMode: true,
       survivalDays: 21,
       transactions: [],
@@ -774,7 +773,7 @@
       pendingCredits: [],
       pendingDebits: [],
       chat: [
-        { role: 'ai', text: "Welcome back! I'm set up for your real goals:\n• ₦600,000 Rent due in 4 months (~₦150k/month needed)\n• ₦150,000 Loan payoff tracker\n• Self-transfer protection when moving cash from Access/ALAT to OPay\n\nTip: Tap 'Set / Move Balances' on Your 7 Money Buckets to put your current ₦44,201 into Bills & Survival so we track your daily runway accurately!" }
+        { role: 'ai', text: "Welcome to NairaFlow! Tap 'Set Current Balance' at the top to enter your spendable cash today, or edit your 3 Jobs, Rent, and Loan targets below." }
       ]
     };
 
@@ -961,17 +960,18 @@
       haptic(20);
       const val = parseFloat(document.getElementById('quickCashInput').value);
       if (isNaN(val) || val < 0) {
-        toast('Type your current cash balance first (e.g. 44201)');
+        toast('Enter your spendable cash balance first (e.g. 50000)');
         return;
       }
-      // Preserve locked savings (Rent, Emergency Buffer, Loan); only update Bills & Survival
-      const billsBucket = state.buckets.find(b => b.id === 'bills');
-      if (billsBucket) billsBucket.balance = val;
+      // Keep locked savings (Rent, Emergency Buffer, Loan) intact; set combined spendable cash to val
+      state.buckets.forEach(b => {
+        if (!b.locked) b.balance = (b.id === 'bills') ? val : 0;
+      });
       state.survivalMode = true;
       state.hasSetInitialCash = true;
       document.getElementById('quickCashPanel').style.display = 'none';
       save();
-      toast(`🚨 Survival Balance set to ${fmt(val)} (${fmt(val / (state.survivalDays || 21))}/day)`);
+      toast(`🚨 Spendable cash set to ${fmt(val)} (${fmt(val / (state.survivalDays || 21))}/day)`);
     }
 
     function toggleSurvivalMode() {
@@ -1097,6 +1097,13 @@
         })
         .reduce((s, t) => s + Math.abs(t.amount), 0);
 
+      // Fix double-counting: today's allowance is based on start-of-day cash (safeTotal + spentToday)
+      const startOfDaySafe = safeTotal + spentToday;
+      const todayAllowance = startOfDaySafe / sDays;
+      const leftToday = todayAllowance - spentToday;
+      const futureDays = Math.max(1, sDays - 1);
+      const futureDailyCap = sDays > 1 ? (safeTotal / futureDays) : safeTotal;
+
       // Render Top Interactive Survival Mode Card
       const sCard = document.getElementById('survivalCard');
       const sTitle = document.getElementById('survivalTitle');
@@ -1108,17 +1115,17 @@
         sCard.style.borderColor = 'rgba(245, 158, 11, 0.5)';
         sCard.style.background = 'linear-gradient(180deg, rgba(245,158,11,0.1), var(--surface))';
         sTitle.innerHTML = `<span class="live-dot"></span>🚨 Survival Mode: ON`;
-        const todayPct = dailyCap > 0 ? Math.min(100, Math.round((spentToday / dailyCap) * 100)) : (spentToday > 0 ? 100 : 0);
-        const barColor = spentToday > dailyCap ? 'var(--danger)' : (todayPct > 75 ? 'var(--warn)' : 'var(--accent)');
-        const leftToday = dailyCap - spentToday;
+        const todayPct = todayAllowance > 0 ? Math.min(100, Math.round((spentToday / todayAllowance) * 100)) : (spentToday > 0 ? 100 : 0);
+        const barColor = spentToday > todayAllowance ? 'var(--danger)' : (todayPct > 75 ? 'var(--warn)' : 'var(--accent)');
         sBody.innerHTML = `
           <div class="grid-2" style="gap:12px; align-items:center;">
             <div>
               <div style="font-size:0.86rem; font-weight:700; color:var(--text);">
-                ${fmt(safeTotal)} ÷ ${sDays} days = <span style="color:var(--accent);">${fmt(dailyCap)}/day</span>
+                Today's cap: <span style="color:var(--accent);">${fmt(todayAllowance)}/day</span>
+                <span class="muted" style="font-weight:400;">(${fmt(startOfDaySafe)} ÷ ${sDays}d)</span>
               </div>
               <div class="muted" style="margin-top:3px;">
-                Covers until <strong>${targetDateStr} (Est.)</strong>
+                Future ${futureDays}d pace: <strong>${fmt(futureDailyCap)}/day</strong> • Until <strong>${targetDateStr} (Est.)</strong>
               </div>
               <div class="row" style="margin-top:8px; align-items:center;">
                 <input type="range" min="7" max="35" value="${Math.min(35, Math.max(7, sDays))}" oninput="updateSurvivalDays(this.value)" style="flex:2;" />
@@ -1145,7 +1152,7 @@
       }
 
       document.getElementById('safeBalance').textContent = fmt(safeTotal);
-      document.getElementById('survivalPace').textContent = `${sDays}-day survival limit: ${fmt(dailyCap)}/day`;
+      document.getElementById('survivalPace').textContent = `Today: ${fmt(todayAllowance)}/day • Next ${futureDays}d: ${fmt(futureDailyCap)}/day`;
       document.getElementById('lockedBalance').textContent = fmt(lockedTotal);
       document.getElementById('totalBalanceSub').textContent = `Total across all buckets: ${fmt(grandTotal)}`;
 
@@ -2073,9 +2080,10 @@
           enabled: !!state.survivalMode,
           daysLeft: sDays,
           targetDateEst: targetDateObj.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' }),
-          dailyLimit: Math.round(safeTotal / sDays),
+          todayAllowance: Math.round((safeTotal + spentToday) / sDays),
           spentToday: Math.round(spentToday),
-          leftToday: Math.round((safeTotal / sDays) - spentToday)
+          leftToday: Math.round(((safeTotal + spentToday) / sDays) - spentToday),
+          futureDailyCap: Math.round(sDays > 1 ? safeTotal / (sDays - 1) : safeTotal)
         },
         totals: {
           safeToSpend: Math.round(safeTotal),

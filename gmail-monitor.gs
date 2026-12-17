@@ -133,8 +133,8 @@ function testNtfy() {
 }
 
 function doGet(e) {
-  if (SYNC_KEY && (!e || !e.parameter || e.parameter.key !== SYNC_KEY)) {
-    return ContentService.createTextOutput(JSON.stringify({ error: 'Unauthorized' }))
+  if (!SYNC_KEY || !e || !e.parameter || e.parameter.key !== SYNC_KEY) {
+    return ContentService.createTextOutput(JSON.stringify({ error: 'Unauthorized: Configure SYNC_KEY in script and pass ?key=...' }))
       .setMimeType(ContentService.MimeType.JSON);
   }
   scanBankAlerts();
