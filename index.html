@@ -572,6 +572,7 @@
         <span class="chip" onclick="quickAsk('Give me a full honest checkup')">📊 Full checkup</span>
       </div>
       <div class="chat-box" id="chatBox"></div>
+      <div id="pendingAiActionBox"></div>
       <div class="row">
         <input type="text" id="chatInput" placeholder="Ask anything or attach a receipt/alert image..." onkeydown="if(event.key==='Enter') sendChat()" />
         <button class="small" style="flex:0 0 auto; padding:9px 11px;" onclick="document.getElementById('chatImgInput').click()" title="Send Image to Gemini">📷</button>
@@ -907,10 +908,9 @@
         toast('Type your current cash balance first (e.g. 44201)');
         return;
       }
-      // In Survival Mode starting setup: 100% goes to Bills & Survival, other buckets ₦0
-      state.buckets.forEach(b => {
-        b.balance = (b.id === 'bills') ? val : 0;
-      });
+      // Preserve locked savings (Rent, Emergency Buffer, Loan); only update Bills & Survival
+      const billsBucket = state.buckets.find(b => b.id === 'bills');
+      if (billsBucket) billsBucket.balance = val;
       state.survivalMode = true;
       state.hasSetInitialCash = true;
       document.getElementById('quickCashPanel').style.display = 'none';
@@ -1258,6 +1258,19 @@
       const cb = document.getElementById('chatBox');
       cb.innerHTML = state.chat.map(m => `<div class="msg ${m.role}">${m.text}</div>`).join('');
       cb.scrollTop = cb.scrollHeight;
+      const pab = document.getElementById('pendingAiActionBox');
+      if (pab) {
+        const pa = state.pendingAiAction;
+        pab.innerHTML = pa
+          ? `<div class="banner warn" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <span>✨ <strong>Confirm:</strong> ${pa.label}</span>
+              <div style="display:flex; gap:6px;">
+                <button class="small primary" onclick="confirmAiAction()">✓ Confirm</button>
+                <button class="small" onclick="cancelAiAction()">✕ Cancel</button>
+              </div>
+            </div>`
+          : '';
+      }
 
       // Separate Credits & Debits with Search Filters & 1-Tap Undo
       const cf = (document.getElementById('creditFilter')?.value || '').toLowerCase();
@@ -1875,7 +1888,67 @@
       reader.readAsDataURL(file);
     }
 
-    // Math-Driven Smart Financial Advisor (+ Gemini AI when key is set)
+    function queueAiAction(act, sourceTag) {
+      let label = '';
+      if (act.action === 'spend' && act.amount > 0) {
+        const b = state.buckets.find(x => x.id === act.bucket) || state.buckets.find(x => x.id === 'bills');
+        label = `Log −${fmt(act.amount)} under ${b.name} (${act.note || sourceTag})?`;
+      } else if (act.action === 'income' && act.amount > 0) {
+        label = `Log +${fmt(act.amount)} from ${act.source || sourceTag} (${act.mode || 'split'})?`;
+      } else if (act.action === 'set_balance' && act.amount >= 0) {
+        label = `Set Survival Cash to ${fmt(act.amount)}?`;
+      } else if (act.action === 'set_rent') {
+        label = `Set Rent target to ${fmt(act.target || state.rentGoal.target)} in ${act.monthsLeft || state.rentGoal.monthsLeft} mos?`;
+      } else if (act.action === 'set_loan' && act.remaining >= 0) {
+        label = `Set Loan remaining to ${fmt(act.remaining)}?`;
+      } else if (act.action === 'survival') {
+        label = `Turn Survival Mode ${act.enabled ? 'ON' : 'OFF'}?`;
+      } else if (act.action === 'set_days' && act.days > 0) {
+        label = `Set Survival stretch to ${act.days} days?`;
+      }
+      if (label) state.pendingAiAction = { act, label, sourceTag };
+    }
+
+    function confirmAiAction() {
+      const pa = state.pendingAiAction;
+      if (!pa) return;
+      const act = pa.act;
+      if (act.action === 'spend' && act.amount > 0) {
+        const b = state.buckets.find(x => x.id === act.bucket) || state.buckets.find(x => x.id === 'bills');
+        const deductedMap = deductWithSpillover(b.id, act.amount);
+        state.transactions.unshift({ id: 'tx_' + Date.now(), source: `${b.name}: ${act.note || pa.sourceTag}`, bucketId: b.id, deductedMap, amount: -act.amount, date: new Date().toISOString() });
+        toast(`✓ Logged −${fmt(act.amount)}`);
+      } else if (act.action === 'income' && act.amount > 0) {
+        const allocations = applyIncomeToBuckets(act.amount, act.mode || 'split');
+        state.transactions.unshift({ id: 'tx_' + Date.now(), source: act.source || pa.sourceTag, amount: act.amount, allocations, date: new Date().toISOString() });
+        toast(`✓ Logged +${fmt(act.amount)}`);
+      } else if (act.action === 'set_balance' && act.amount >= 0) {
+        const bills = state.buckets.find(b => b.id === 'bills');
+        if (bills) bills.balance = act.amount;
+        state.survivalMode = true;
+        toast(`✓ Survival Cash set to ${fmt(act.amount)}`);
+      } else if (act.action === 'set_rent') {
+        state.rentGoal = { target: act.target || state.rentGoal.target, monthsLeft: act.monthsLeft || state.rentGoal.monthsLeft };
+        toast('✓ Rent goal updated');
+      } else if (act.action === 'set_loan' && act.remaining >= 0) {
+        state.loanGoal.remaining = act.remaining;
+        toast('✓ Loan remaining updated');
+      } else if (act.action === 'survival') {
+        state.survivalMode = !!act.enabled;
+        toast(`✓ Survival Mode ${state.survivalMode ? 'ON' : 'OFF'}`);
+      } else if (act.action === 'set_days' && act.days > 0) {
+        state.survivalDays = act.days;
+        toast(`✓ Survival stretch set to ${act.days} days`);
+      }
+      state.pendingAiAction = null;
+      save();
+    }
+
+    function cancelAiAction() {
+      state.pendingAiAction = null;
+      save();
+      toast('Action cancelled');
+    }
     function quickAsk(q) {
       document.getElementById('chatInput').value = q;
       sendChat();
@@ -1929,32 +2002,7 @@
             if (jsonMatch) {
               try {
                 const act = JSON.parse(jsonMatch[0]);
-                if (act.action === 'spend' && act.amount > 0) {
-                  const b = state.buckets.find(x => x.id === act.bucket) || state.buckets.find(x => x.id === 'bills');
-                  const deductedMap = deductWithSpillover(b.id, act.amount);
-                  state.transactions.unshift({ id: 'tx_' + Date.now(), source: `${b.name}: ${act.note || 'AI Logged'}`, bucketId: b.id, deductedMap, amount: -act.amount, date: new Date().toISOString() });
-                  toast(`✨ Gemini logged −${fmt(act.amount)}`);
-                } else if (act.action === 'income' && act.amount > 0) {
-                  const allocations = applyIncomeToBuckets(act.amount, act.mode || 'split');
-                  state.transactions.unshift({ id: 'tx_' + Date.now(), source: act.source || 'Gemini Logged', amount: act.amount, allocations, date: new Date().toISOString() });
-                  toast(`✨ Gemini logged +${fmt(act.amount)}`);
-                } else if (act.action === 'set_balance' && act.amount >= 0) {
-                  state.buckets.forEach(b => b.balance = (b.id === 'bills') ? act.amount : 0);
-                  state.survivalMode = true;
-                  toast(`✨ Gemini set balance to ${fmt(act.amount)}`);
-                } else if (act.action === 'set_rent') {
-                  state.rentGoal = { target: act.target || state.rentGoal.target, monthsLeft: act.monthsLeft || state.rentGoal.monthsLeft };
-                  toast('✨ Gemini updated Rent goal');
-                } else if (act.action === 'set_loan' && act.remaining >= 0) {
-                  state.loanGoal.remaining = act.remaining;
-                  toast('✨ Gemini updated Loan remaining');
-                } else if (act.action === 'survival') {
-                  state.survivalMode = !!act.enabled;
-                  toast(`✨ Survival Mode ${state.survivalMode ? 'ON' : 'OFF'}`);
-                } else if (act.action === 'set_days' && act.days > 0) {
-                  state.survivalDays = act.days;
-                  toast(`✨ Survival stretch set to ${act.days} days`);
-                }
+                queueAiAction(act, 'AI');
               } catch {}
               aiText = aiText.replace(jsonMatch[0], '').trim();
             }
