@@ -836,101 +836,130 @@
     </div>
   </div>
 
-  <!-- Comprehensive Settings Modal (All Internal Controls, Defaults & Sync) -->
+  <!-- Comprehensive Settings Modal (Categorized into 4 clean sections) -->
   <div id="settingsModal" onclick="if(event.target===this) closeSettingsModal()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:110; align-items:center; justify-content:center; padding:16px;">
     <div class="card" style="max-width:500px; width:100%; max-height:88vh; overflow-y:auto;">
       <div class="card-title">
-        <span>⚙️ App Settings &amp; Controls</span>
+        <span>⚙️ Settings</span>
         <button class="small" onclick="closeSettingsModal()">Close</button>
       </div>
 
-      <div class="tip-row">
-        <div style="font-weight:700; margin-bottom:6px;">🚨 Survival Mode &amp; Daily Pace</div>
-        <div class="row" style="margin-bottom:6px;">
-          <select id="setSurvivalMode">
-            <option value="on">Survival Mode: ON</option>
-            <option value="off">Standard Auto-Split Mode</option>
-          </select>
-          <input type="number" id="setSurvivalDays" min="1" max="60" placeholder="Days (21)" />
-          <input type="date" id="setSurvivalDate" title="Optional target date" />
-        </div>
-        <p class="muted">Stretches your Safe-to-Spend cash over these days. Switching to Standard Mode resumes normal category caps.</p>
+      <!-- 4 Settings Category Tabs -->
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+        <button class="small primary" id="setTabBtn_pace" onclick="switchSettingsTab('pace')">🚨 Pace &amp; Goals</button>
+        <button class="small" id="setTabBtn_rules" onclick="switchSettingsTab('rules')">💼 Rules &amp; Splits</button>
+        <button class="small" id="setTabBtn_ai" onclick="switchSettingsTab('ai')">🧠 AI &amp; Alerts</button>
+        <button class="small" id="setTabBtn_cloud" onclick="switchSettingsTab('cloud')">☁️ Cloud &amp; Data</button>
       </div>
 
-      <div class="tip-row">
-        <div style="font-weight:700; margin-bottom:6px;">🏠 Rent &amp; 📉 Loan Goals</div>
-        <div class="row" style="margin-bottom:6px;">
-          <div>
-            <div class="stat-label">Rent Target (₦)</div>
-            <input type="number" id="setRentTarget" min="0" />
+      <!-- 1. Pace & Goals -->
+      <div id="setTab_pace">
+        <div class="tip-row">
+          <div style="font-weight:700; margin-bottom:6px;">🚨 Survival Mode &amp; Daily Pace</div>
+          <div class="row" style="margin-bottom:6px;">
+            <select id="setSurvivalMode">
+              <option value="on">Survival Mode: ON</option>
+              <option value="off">Standard Auto-Split Mode</option>
+            </select>
+            <input type="number" id="setSurvivalDays" min="1" max="60" placeholder="Days (21)" />
+            <input type="date" id="setSurvivalDate" title="Optional target date" />
           </div>
-          <div>
-            <div class="stat-label">Months Left</div>
-            <input type="number" id="setRentMonths" min="1" max="36" />
+          <p class="muted">Stretches your Safe-to-Spend cash over these days. Standard Mode resumes normal category caps.</p>
+        </div>
+
+        <div class="tip-row">
+          <div style="font-weight:700; margin-bottom:6px;">🏠 Rent &amp; 📉 Loan Goals</div>
+          <div class="row" style="margin-bottom:6px;">
+            <div>
+              <div class="stat-label">Rent Target (₦)</div>
+              <input type="number" id="setRentTarget" min="0" />
+            </div>
+            <div>
+              <div class="stat-label">Months Left</div>
+              <input type="number" id="setRentMonths" min="1" max="36" />
+            </div>
           </div>
-        </div>
-        <div class="row" style="margin-bottom:6px;">
-          <div>
-            <div class="stat-label">Total Loan Size (₦)</div>
-            <input type="number" id="setLoanInitial" min="0" />
+          <div class="row" style="margin-bottom:6px;">
+            <div>
+              <div class="stat-label">Total Loan Size (₦)</div>
+              <input type="number" id="setLoanInitial" min="0" />
+            </div>
+            <div>
+              <div class="stat-label">Remaining Debt (₦)</div>
+              <input type="number" id="setLoanRemaining" min="0" />
+            </div>
           </div>
-          <div>
-            <div class="stat-label">Remaining Debt (₦)</div>
-            <input type="number" id="setLoanRemaining" min="0" />
+          <p class="muted">Updates your Rent countdown and Loan payoff progress trackers on Home.</p>
+        </div>
+      </div>
+
+      <!-- 2. Rules & Splits -->
+      <div id="setTab_rules" style="display:none;">
+        <div class="tip-row">
+          <div style="font-weight:700; margin-bottom:6px;">⚡ Large Credit Trigger</div>
+          <input type="number" id="setCreditThreshold" min="1000" placeholder="80000" style="margin-bottom:6px;" />
+          <p class="muted">Credits at or above this amount fire a high-priority alert and auto-exit Survival Mode when split.</p>
+        </div>
+        <div class="tip-row">
+          <div style="font-weight:700; margin-bottom:6px;">🗂️ Categories &amp; Income Sources</div>
+          <div class="row">
+            <button class="small" onclick="closeSettingsModal(); switchTab('buckets'); toggleEditBuckets();">Edit Category Split %</button>
+            <button class="small" onclick="closeSettingsModal(); switchTab('buckets'); toggleEditJobs();">Edit Income Sources</button>
           </div>
+          <p class="muted" style="margin-top:6px;">Customize how incoming salaries split across categories and manage your income sources.</p>
         </div>
-        <p class="muted">Updates your Rent countdown and Loan payoff progress trackers on Home.</p>
       </div>
 
-      <div class="tip-row">
-        <div style="font-weight:700; margin-bottom:6px;">💼 Large Credit Trigger &amp; Splits</div>
-        <div class="row" style="margin-bottom:6px;">
-          <input type="number" id="setCreditThreshold" min="1000" placeholder="80000" />
-          <button class="small" style="flex:0 0 auto;" onclick="closeSettingsModal(); switchTab('buckets'); toggleEditBuckets();">Edit Split %</button>
-          <button class="small" style="flex:0 0 auto;" onclick="closeSettingsModal(); switchTab('buckets'); toggleEditJobs();">Edit Sources</button>
+      <!-- 3. AI & Alerts -->
+      <div id="setTab_ai" style="display:none;">
+        <div class="tip-row">
+          <div style="font-weight:700; margin-bottom:6px;">🧠 Gemini AI Controls</div>
+          <input type="password" id="setGeminiKey" placeholder="Gemini API Key (AIza...)" style="margin-bottom:6px;" />
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; margin-bottom:6px; cursor:pointer;">
+            <input type="checkbox" id="setAiCanEditSettings" style="width:auto;" checked />
+            <span>Allow Gemini to propose settings &amp; goal changes (always asks to confirm)</span>
+          </label>
+          <p class="muted">Saved only on your phone. Lets Gemini answer questions, read receipts, and update settings.</p>
         </div>
-        <p class="muted">Credits at or above this threshold fire an alert and automatically exit Survival Mode when split.</p>
-      </div>
 
-      <div class="tip-row">
-        <div style="font-weight:700; margin-bottom:6px;">🧠 Gemini AI Controls</div>
-        <input type="password" id="setGeminiKey" placeholder="Gemini API Key (AIza...)" style="margin-bottom:6px;" />
-        <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; margin-bottom:6px; cursor:pointer;">
-          <input type="checkbox" id="setAiCanEditSettings" style="width:auto;" checked />
-          <span>Allow Gemini to propose settings &amp; goal changes (always asks to confirm)</span>
-        </label>
-        <p class="muted">Saved only on your phone. Lets Gemini answer questions, read receipts, and update settings.</p>
-      </div>
-
-      <div class="tip-row">
-        <div style="font-weight:700; margin-bottom:6px;">📩 Gmail Bank Alert Sync</div>
-        <input type="text" id="gmailUrlInput" placeholder="Paste your Apps Script Web App URL (/exec?key=...)" onchange="saveGmailUrl()" style="margin-bottom:6px;" />
-        <p class="muted">Connects your Apps Script feed to import bank credits &amp; withdrawals automatically.</p>
-      </div>
-
-      <div class="tip-row">
-        <div style="font-weight:700; margin-bottom:6px;">🔔 Push Notifications (ntfy &amp; Browser)</div>
-        <div class="row" style="margin-bottom:6px;">
-          <input type="text" id="ntfyTopicInput" placeholder="ntfy topic (e.g. my-nairaflow-alerts)" onchange="saveNtfyTopic()" />
-          <button class="small" style="flex:0 0 auto;" onclick="testNtfyFromApp()">Test ntfy</button>
+        <div class="tip-row">
+          <div style="font-weight:700; margin-bottom:6px;">📩 Gmail Bank Alert Sync</div>
+          <input type="text" id="gmailUrlInput" placeholder="Paste your Apps Script Web App URL (/exec?key=...)" onchange="saveGmailUrl()" style="margin-bottom:6px;" />
+          <p class="muted">Connects your Apps Script feed to import bank credits &amp; withdrawals automatically.</p>
         </div>
-        <button class="small" id="notifyBtn" onclick="enableNotifications()">Enable Browser Notifications</button>
-        <p class="muted" style="margin-top:4px;">Sends privacy-safe push alerts to your phone via ntfy.sh and your browser.</p>
-      </div>
 
-      <div class="tip-row">
-        <div style="font-weight:700; margin-bottom:6px;">☁️ Cloud Backup &amp; Data Reset</div>
-        <div class="row">
-          <button class="small primary" onclick="closeSettingsModal(); openCloudModal();">☁️ Cloud Sync</button>
-          <button class="small" onclick="exportData()">Export JSON</button>
-          <button class="small" onclick="document.getElementById('importFile').click()">Restore JSON</button>
-          <button class="small danger" onclick="closeSettingsModal(); askReset();">Reset</button>
-          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+        <div class="tip-row">
+          <div style="font-weight:700; margin-bottom:6px;">🔔 Push Notifications (ntfy &amp; Browser)</div>
+          <div class="row" style="margin-bottom:6px;">
+            <input type="text" id="ntfyTopicInput" placeholder="ntfy topic (e.g. my-nairaflow-alerts)" onchange="saveNtfyTopic()" />
+            <button class="small" style="flex:0 0 auto;" onclick="testNtfyFromApp()">Test ntfy</button>
+          </div>
+          <button class="small" id="notifyBtn" onclick="enableNotifications()">Enable Browser Notifications</button>
+          <p class="muted" style="margin-top:4px;">Sends privacy-safe push alerts to your phone via ntfy.sh and your browser.</p>
         </div>
-        <p class="muted" style="margin-top:4px;">Back up to a private Secret Gist, export a local file, or reset balances while keeping links &amp; sources.</p>
       </div>
 
-      <button class="primary" style="width:100%;" onclick="saveAllSettings()">✓ Save All Settings</button>
+      <!-- 4. Cloud & Data -->
+      <div id="setTab_cloud" style="display:none;">
+        <div id="cloudStatusSummary" class="tip-row"></div>
+        <div class="tip-row">
+          <div style="font-weight:700; margin-bottom:6px;">☁️ Cloud Backup &amp; File Restore</div>
+          <div class="row">
+            <button class="small primary" onclick="closeSettingsModal(); openCloudModal();">☁️ Manage Cloud Sync</button>
+            <button class="small" onclick="exportData()">Export JSON</button>
+            <button class="small" onclick="document.getElementById('importFile').click()">Restore JSON</button>
+            <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+          </div>
+          <p class="muted" style="margin-top:6px;">Auto-saves every change to your private Secret GitHub Gist when a token is linked.</p>
+        </div>
+        <div class="tip-row">
+          <div style="font-weight:700; margin-bottom:6px; color:var(--danger);">⚠️ Reset Data</div>
+          <button class="small danger" onclick="closeSettingsModal(); askReset();">Reset Balances &amp; Logs</button>
+          <p class="muted" style="margin-top:4px;">Resets balances and logs to ₦0 while keeping your Gmail link and income sources safe.</p>
+        </div>
+      </div>
+
+      <button class="primary" style="width:100%; margin-top:6px;" onclick="saveAllSettings()">✓ Save Settings</button>
     </div>
   </div>
 
@@ -1235,6 +1264,28 @@
       document.getElementById('guideModal').style.display = 'none';
     }
 
+    function switchSettingsTab(tab) {
+      haptic(10);
+      ['pace', 'rules', 'ai', 'cloud'].forEach(t => {
+        const panel = document.getElementById('setTab_' + t);
+        const btn = document.getElementById('setTabBtn_' + t);
+        if (panel) panel.style.display = t === tab ? 'block' : 'none';
+        if (btn) btn.className = t === tab ? 'small primary' : 'small';
+      });
+    }
+
+    function updateCloudSummary() {
+      const box = document.getElementById('cloudStatusSummary');
+      if (!box) return;
+      if (state.ghToken && state.gistId) {
+        box.innerHTML = `<strong style="color:var(--accent);">✅ Cloud Auto-Backup: Active</strong><br/><span class="muted">Secret Gist linked • ${state.lastCloudSave ? 'Last saved ' + state.lastCloudSave : 'Auto-saves after every change'}</span>`;
+      } else if (state.ghToken) {
+        box.innerHTML = `<strong style="color:var(--warn);">⏳ Cloud Token Ready</strong><br/><span class="muted">Tap "Manage Cloud Sync" → "Save to Cloud" once to create your Secret Gist.</span>`;
+      } else {
+        box.innerHTML = `<strong>☁️ Cloud Auto-Backup: Not Linked</strong><br/><span class="muted">Local device &amp; IndexedDB backups are active. Link a GitHub token to enable automatic Cloud backup.</span>`;
+      }
+    }
+
     function openSettingsModal() {
       haptic(10);
       document.getElementById('setSurvivalMode').value = state.survivalMode ? 'on' : 'off';
@@ -1249,6 +1300,8 @@
       document.getElementById('setAiCanEditSettings').checked = state.aiCanEditSettings !== false;
       document.getElementById('gmailUrlInput').value = state.gmailUrl || '';
       document.getElementById('ntfyTopicInput').value = state.ntfyTopic || '';
+      updateCloudSummary();
+      switchSettingsTab('pace');
       document.getElementById('settingsModal').style.display = 'flex';
     }
 
@@ -2763,8 +2816,10 @@
         const data = await res.json();
         if (data.id) {
           state.gistId = data.id;
+          state.lastCloudSave = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           localStorage.setItem('nairaflow_v1', JSON.stringify(state));
-          st.textContent = `✅ Auto-saved to Cloud! (${new Date().toLocaleTimeString()})`;
+          st.textContent = `✅ Auto-saved to Cloud! (${state.lastCloudSave})`;
+          updateCloudSummary();
           if (!silent) toast('☁️ Saved to Secret GitHub Gist!');
         } else if (!silent) {
           st.textContent = `⚠️ ${data.message || 'Save failed'}`;
