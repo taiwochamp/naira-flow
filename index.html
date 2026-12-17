@@ -1328,11 +1328,21 @@
         if (topCat) {
           suggestions.push({ label: `📊 ${topCat[0]} trending (${fmt(topCat[1])})`, q: `${topCat[0]} is my highest spend this month at ${fmt(topCat[1])}. Is that healthy or should I cut back?` });
         }
-        if (suggestions.length < 4) {
-          suggestions.push({ label: '🏠 ₦600k Rent check', q: 'Am I on track for my 600k rent in 4 months?' });
+        suggestions.push({ label: '🏠 ₦600k Rent check', q: 'Am I on track for my 600k rent in 4 months?' });
+        suggestions.push({ label: '📉 Loan payoff pace', q: 'How fast can I clear my remaining loan debt?' });
+        suggestions.push({ label: '🛡️ Full money checkup', q: 'Give me an honest checkup of my entire page right now.' });
+        if (pds.length > 0 || pcs.length > 0) {
+          suggestions.unshift({ label: `📩 Review ${pds.length + pcs.length} pending alerts`, q: 'Look at my pending bank alerts and help me categorize them.' });
         }
-        chipsEl.innerHTML = suggestions.slice(0, 4).map(s =>
-          `<span class="chip" data-q="${s.q.replace(/"/g, '&quot;')}" onclick="quickAsk(this.dataset.q)">${s.label}</span>`
+
+        window._askedChips = window._askedChips || new Set();
+        let available = suggestions.filter(s => !window._askedChips.has(s.q));
+        if (available.length < 4) {
+          window._askedChips.clear();
+          available = suggestions;
+        }
+        chipsEl.innerHTML = available.slice(0, 4).map(s =>
+          `<span class="chip" data-q="${s.q.replace(/"/g, '&quot;')}" onclick="askChip(this)">${s.label}</span>`
         ).join('');
       }
 
@@ -1919,6 +1929,63 @@
       }
     }
 
+    function buildGeminiContext() {
+      const now = new Date();
+      const lockedTotal = state.buckets.filter(b => b.locked).reduce((s, b) => s + b.balance, 0);
+      const safeTotal = state.buckets.filter(b => !b.locked).reduce((s, b) => s + b.balance, 0);
+      const sDays = state.survivalTargetDate
+        ? Math.max(1, Math.ceil((new Date(state.survivalTargetDate + 'T23:59:59') - now) / 86400000))
+        : (state.survivalDays || 21);
+      const targetDateObj = state.survivalTargetDate
+        ? new Date(state.survivalTargetDate + 'T12:00:00')
+        : new Date(now.getTime() + sDays * 86400000);
+      const spentToday = state.transactions
+        .filter(t => t.amount < 0 && new Date(t.date).toDateString() === now.toDateString())
+        .reduce((s, t) => s + Math.abs(t.amount), 0);
+      const today = now.getDate();
+      const nextJob = [...state.jobs].sort((a, b) => {
+        const da = a.day >= today ? a.day - today : 30 + a.day - today;
+        const db = b.day >= today ? b.day - today : 30 + b.day - today;
+        return da - db;
+      })[0];
+      const nextDays = nextJob ? (nextJob.day >= today ? nextJob.day - today : 30 + nextJob.day - today) : null;
+
+      return {
+        today: {
+          fullDate: now.toLocaleDateString('en-NG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+          dayOfMonth: today,
+          time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        },
+        survival: {
+          enabled: !!state.survivalMode,
+          daysLeft: sDays,
+          targetDateEst: targetDateObj.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' }),
+          dailyLimit: Math.round(safeTotal / sDays),
+          spentToday: Math.round(spentToday),
+          leftToday: Math.round((safeTotal / sDays) - spentToday)
+        },
+        totals: {
+          safeToSpend: Math.round(safeTotal),
+          lockedInAlatAccess: Math.round(lockedTotal),
+          grandTotal: Math.round(safeTotal + lockedTotal)
+        },
+        buckets: state.buckets.map(b => ({ id: b.id, name: b.name, balance: Math.round(b.balance), pct: b.pct, locked: !!b.locked })),
+        rentGoal: state.rentGoal,
+        loanGoal: state.loanGoal,
+        jobs: state.jobs,
+        nextExpectedPayday: nextJob ? { name: nextJob.name, dayOfMonth: nextJob.day, daysUntil: nextDays, expected: nextJob.expected } : null,
+        pendingAlerts: {
+          credits: (state.pendingCredits || []).slice(0, 5),
+          debits: (state.pendingDebits || []).slice(0, 5)
+        },
+        recentTransactions: state.transactions.slice(0, 15).map(t => ({
+          source: t.source,
+          amount: Math.round(t.amount),
+          date: new Date(t.date).toLocaleString()
+        }))
+      };
+    }
+
     async function sendChatImage(e) {
       const file = e.target.files[0];
       e.target.value = '';
@@ -1940,13 +2007,8 @@
         save();
 
         try {
-          const summary = {
-            survivalMode: state.survivalMode,
-            buckets: state.buckets.map(b => ({ id: b.id, name: b.name, balance: Math.round(b.balance) })),
-            rentGoal: state.rentGoal,
-            loanGoal: state.loanGoal
-          };
-          const sys = `You are NairaFlow AI. User's live data: ${JSON.stringify(summary)}. Keep answers concise, plain text (no markdown asterisks), in Naira (₦). If this image is a spend/receipt or income/credit alert, include ONE JSON block at the end on its own line: {"action":"spend","bucket":"bills|rent|savings|loan|data|family|enjoyment","amount":1000,"note":"reason"} or {"action":"income","amount":10000,"source":"Job 1","mode":"split|bills"}.`;
+          const summary = buildGeminiContext();
+          const sys = `You are NairaFlow AI. Live page snapshot (use ONLY these exact dates, balances, jobs & transactions): ${JSON.stringify(summary)}. Keep answers concise, plain text (no markdown asterisks), in Naira (₦). If this image is a spend/receipt or income/credit alert, include ONE JSON block at the end on its own line: {"action":"spend","bucket":"bills|rent|savings|loan|data|family|enjoyment","amount":1000,"note":"reason"} or {"action":"income","amount":10000,"source":"Job 1","mode":"split|bills"}.`;
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2055,6 +2117,13 @@
       save();
       toast('Action cancelled');
     }
+    function askChip(el) {
+      const q = el.dataset.q;
+      window._askedChips = window._askedChips || new Set();
+      window._askedChips.add(q);
+      quickAsk(q);
+    }
+
     function quickAsk(q) {
       document.getElementById('chatInput').value = q;
       sendChat();
@@ -2073,15 +2142,8 @@
         const loadingIdx = state.chat.push({ role: 'ai', text: '⏳ Thinking...' }) - 1;
         save();
         try {
-          const summary = {
-            survivalMode: state.survivalMode,
-            survivalDays: state.survivalDays || 21,
-            buckets: state.buckets.map(b => ({ id: b.id, name: b.name, balance: Math.round(b.balance), pct: b.pct })),
-            rentGoal: state.rentGoal,
-            loanGoal: state.loanGoal,
-            jobs: state.jobs
-          };
-          const sys = `You are NairaFlow AI, a sharp, friendly Nigerian personal finance advisor. User's live data: ${JSON.stringify(summary)}. Keep answers concise, practical, plain text (no markdown asterisks), and in Naira (₦). If the user asks you to change or log anything in the app, include ONE JSON block at the end on its own line:
+          const summary = buildGeminiContext();
+          const sys = `You are NairaFlow AI, a sharp, friendly Nigerian personal finance advisor. Live page snapshot (use ONLY these exact dates, balances, jobs, survival days & transactions—never guess dates): ${JSON.stringify(summary)}. Keep answers concise, practical, plain text (no markdown asterisks), and in Naira (₦). If the user asks you to change or log anything in the app, include ONE JSON block at the end on its own line:
 - Spend: {"action":"spend","bucket":"bills|rent|savings|loan|data|family|enjoyment","amount":1000,"note":"reason"}
 - Income: {"action":"income","amount":10000,"source":"Job 1","mode":"split|bills"}
 - Set current balance: {"action":"set_balance","amount":44201}
