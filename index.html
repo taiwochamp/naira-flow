@@ -926,8 +926,16 @@
     }
 
     function updateSurvivalDays(val) {
+      state.survivalTargetDate = '';
       state.survivalDays = Math.max(1, parseInt(val) || 21);
       save();
+    }
+
+    function updateSurvivalDate(dateStr) {
+      if (!dateStr) return;
+      state.survivalTargetDate = dateStr;
+      save();
+      toast(`Survival target set to ${dateStr} (Est.)`);
     }
 
     function jumpToSpend(bucketId) {
@@ -1008,8 +1016,15 @@
       const lockedTotal = lockedBuckets.reduce((s, b) => s + b.balance, 0);
       const safeTotal = safeBuckets.reduce((s, b) => s + b.balance, 0);
       const grandTotal = lockedTotal + safeTotal;
-      const sDays = state.survivalDays || 21;
+      const sDays = state.survivalTargetDate
+        ? Math.max(1, Math.ceil((new Date(state.survivalTargetDate + 'T23:59:59') - now) / 86400000))
+        : (state.survivalDays || 21);
       const dailyCap = safeTotal / sDays;
+      const targetDateObj = state.survivalTargetDate
+        ? new Date(state.survivalTargetDate + 'T12:00:00')
+        : new Date(now.getTime() + sDays * 86400000);
+      const targetDateStr = targetDateObj.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' });
+      const targetIso = targetDateObj.toISOString().slice(0, 10);
 
       const now = new Date();
       const spentToday = state.transactions
@@ -1037,12 +1052,16 @@
         sBody.innerHTML = `
           <div class="grid-2" style="gap:12px; align-items:center;">
             <div>
-              <div class="muted">Survival Cash Left: <strong style="color:var(--text); font-size:1.05rem;">${fmt(safeTotal)}</strong></div>
-              <div style="margin-top:6px; display:flex; justify-content:space-between; font-size:0.82rem;">
-                <span>Stretch cash for: <strong>${sDays} days</strong></span>
-                <span style="color:var(--accent); font-weight:700;">Max ${fmt(dailyCap)}/day</span>
+              <div style="font-size:0.86rem; font-weight:700; color:var(--text);">
+                ${fmt(safeTotal)} ÷ ${sDays} days = <span style="color:var(--accent);">${fmt(dailyCap)}/day</span>
               </div>
-              <input type="range" min="7" max="35" value="${sDays}" oninput="updateSurvivalDays(this.value)" style="margin-top:6px;" />
+              <div class="muted" style="margin-top:3px;">
+                Covers until <strong>${targetDateStr} (Est.)</strong>
+              </div>
+              <div class="row" style="margin-top:8px; align-items:center;">
+                <input type="range" min="7" max="35" value="${Math.min(35, Math.max(7, sDays))}" oninput="updateSurvivalDays(this.value)" style="flex:2;" />
+                <input type="date" value="${targetIso}" onchange="updateSurvivalDate(this.value)" style="flex:1; padding:5px 8px; font-size:0.78rem;" title="Pick conservative payday estimate" />
+              </div>
             </div>
             <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
               <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-bottom:5px;">
@@ -1052,7 +1071,7 @@
                 </span>
               </div>
               <div class="bar-bg"><div class="bar-fill" style="width:${todayPct}%; background:${barColor};"></div></div>
-              <div class="job-meta" style="margin-top:5px;">Enjoyment paused • Every spend deducts from Survival Cash</div>
+              <div class="job-meta" style="margin-top:5px;">Enjoyment paused • Pick a conservative date if payday is uncertain</div>
             </div>
           </div>
         `;
