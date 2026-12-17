@@ -22,13 +22,15 @@ function setup() {
 
 function extractTransactionAmount(body) {
   // Remove balance phrases so "Available balance is ₦50,000" is never picked over the actual transaction
-  const cleaned = body.replace(/(?:available\s*balance|avail\.?\s*bal|account\s*balance|current\s*balance|ledger\s*balance)\s*(?:is|:)?\s*(?:NGN|₦)?\s*[\d,]+(?:\.\d{1,2})?\s*(?:NGN|₦)?/gi, ' ');
+  const cleaned = body.replace(/(?:available\s*balance|avail\.?\s*bal|account\s*balance|current\s*balance|ledger\s*balance|bal(?:ance)?\s*:)\s*(?:is|:)?\s*(?:NGN|₦|N(?=\s*[\d,]))?\s*[\d,]+(?:\.\d{1,2})?\s*(?:NGN|₦)?/gi, ' ');
 
-  const specific = cleaned.match(/(?:your\s+transfer\s+of|credited\s+with|debited\s+with|tran\s*amt|transaction\s*amount|amount)\s*:?\s*(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)/i)
-    || cleaned.match(/(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:has\s+left|was\s+credited|was\s+debited)/i);
+  const specific = cleaned.match(/(?:your\s+transfer\s+of|credited\s+with|debited\s+with|tran\s*amt|transaction\s*amount|amount)\s*:?\s*(?:NGN|₦|N(?=\s*[\d,]))\s*([\d,]+(?:\.\d{1,2})?)/i)
+    || cleaned.match(/(?:NGN|₦|N(?=\s*[\d,]))\s*([\d,]+(?:\.\d{1,2})?)\s*(?:has\s+left|was\s+credited|was\s+debited)/i);
   if (specific) return parseFloat(specific[1].replace(/,/g, '')) || 0;
 
-  const fallback = cleaned.match(/(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)/i);
+  const fallback = cleaned.match(/(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)/i)
+    || cleaned.match(/\b([\d,]+(?:\.\d{1,2})?)\s*NGN\b/i)
+    || cleaned.match(/\bN\s*([\d,]+(?:\.\d{1,2})?)\b/);
   return fallback ? (parseFloat(fallback[1].replace(/,/g, '')) || 0) : 0;
 }
 
@@ -42,13 +44,27 @@ function parseAlertMessage(msgId, from, subject, plainOrHtml, dateIso, startSec)
     .replace(/<[^>]+>/g, ' ');
   const body = (from + ' ' + subject + ' ' + plain).replace(/\s+/g, ' ').slice(0, 2500);
 
-  const isBankAlert = /(acct|account|avail\.?\s*bal|available\s*balance|tran\s*amt|credit\s*alert|debit\s*alert|transaction\s*alert|transaction\s*notification|transaction\s*no|transfer\s*details|your\s+transfer\s+of|has\s+left\s+your|you\s+received|you\s+sent|alat|wema|opay|access\s*bank|moniepoint)/i.test(body);
+  // Wide filter: catches OPay, ALAT/Wema, Access, Moniepoint, Kuda, GTBank, Zenith, UBA, PalmPay, FirstBank, etc.
+  // plus any debit/credit/transfer/payment/alert phrasing (user can discard unwanted items in NairaFlow).
+  const isBankAlert = /\b(acct|account|avail\.?\s*bal|available\s*balance|tran\s*amt|credit|credited|debit|debited|transaction|transfer|deposit|withdrawal|withdraw|inflow|outflow|payment|paid|received|sent|has\s+left|pos|atm|opay|alat|wema|access|moniepoint|kuda|palmpay|gtbank|gtb|zenith|uba|firstbank|fidelity|sterling|stanbic|polaris|union\s*bank|providus|fairmoney|carbon|chipper)\b/i.test(body);
   if (!isBankAlert) return null;
 
   const amount = extractTransactionAmount(body);
   if (!amount || amount <= 0) return null;
 
-  const isDebit = /\b(debit|debited|dr|withdrawal|withdraw|sent|transfer to|your transfer of|has left|paid|outflow|purchase)\b/i.test(body);
+  const subjText = `${from} ${subject}`;
+  const subjCredit = /\b(credit|credited|cr|received|inflow|deposit|salary|payroll)\b/i.test(subjText);
+  const subjDebit = /\b(debit|debited|dr|withdrawal|withdraw|sent|paid|outflow|purchase)\b/i.test(subjText);
+
+  let isDebit = false;
+  if (subjDebit && !subjCredit) {
+    isDebit = true;
+  } else if (subjCredit && !subjDebit) {
+    isDebit = false;
+  } else {
+    isDebit = /\b(debit|debited|dr|withdrawal|withdraw|withdrawn|sent|transfer\s+to|your\s+transfer\s+of|has\s+left|paid|payment\s+to|outflow|purchase|pos|atm|deducted|spent|airtime|bill\s+payment|charge)\b/i.test(body);
+  }
+
   const nameMatch = body.match(/(?:Name|Beneficiary|Recipient)\s*:\s*([A-Za-z0-9 .&-]{2,35})/i);
   const recipient = nameMatch ? nameMatch[1].trim() : '';
   const snippet = (recipient ? `${subject} (${recipient})` : subject).slice(0, 90);
