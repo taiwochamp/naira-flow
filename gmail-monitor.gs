@@ -38,7 +38,10 @@ function parseAlertMessage(msgId, from, subject, plainOrHtml, dateIso, startSec)
   const msgSec = Math.floor(new Date(dateIso).getTime() / 1000);
   if (startSec && msgSec <= Number(startSec)) return null;
 
-  const plain = (plainOrHtml || '').replace(/<[^>]+>/g, ' ');
+  const plain = (plainOrHtml || '')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ');
   const body = (from + ' ' + subject + ' ' + plain).replace(/\s+/g, ' ').slice(0, 2500);
 
   const isBankAlert = /(acct|account|avail\.?\s*bal|available\s*balance|tran\s*amt|credit\s*alert|debit\s*alert|transaction\s*alert|transaction\s*notification|transaction\s*no|transfer\s*details|your\s+transfer\s+of|has\s+left\s+your|you\s+received|you\s+sent|alat|wema|opay|access\s*bank|moniepoint)/i.test(body);
