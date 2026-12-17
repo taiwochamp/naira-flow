@@ -2099,14 +2099,14 @@
       if (chipsEl) {
         const suggestions = [];
         const recentCredit = monthCredits.find(t => (now - new Date(t.date)) <= 3 * 86400000);
-        if (spentToday > dailyCap && dailyCap > 0) {
-          suggestions.push({ label: '⚠️ Overspent today — recover?', q: `I spent ${fmt(spentToday)} today which is over my ${fmt(dailyCap)}/day limit. How do I adjust the next few days?` });
+        if (spentToday > todayAllowance && todayAllowance > 0) {
+          suggestions.push({ label: '⚠️ Overspent today — recover?', q: `I spent ${fmt(spentToday)} today which is over my ${fmt(todayAllowance)}/day limit. How do I adjust the next few days?` });
         }
         if (state.survivalMode) {
           suggestions.push({ label: `🚨 Stretch ${fmt(safeTotal)} (${sDays}d)`, q: `I'm in Survival Mode with ${fmt(safeTotal)} for ${sDays} days. Give me a strict daily plan.` });
         }
         if (recentCredit || daysLeft <= 3) {
-          suggestions.push({ label: '💼 Payday split check', q: `Payday is ${recentCredit ? 'here' : 'in ' + daysLeft + ' days'}. How should I divide it for my ₦600k rent and ₦150k loan?` });
+          suggestions.push({ label: '💼 Payday split check', q: `Payday is ${recentCredit ? 'here' : 'in ' + daysLeft + ' days'}. How should I divide it for my ${fmt(rg.target)} rent and ${fmt(lg.remaining)} loan?` });
         }
         if (enjBucket.balance <= 0) {
           suggestions.push({ label: '🍔 Enjoyment is ₦0', q: 'My Enjoyment bucket is ₦0. Help me avoid impulse spending until payday.' });
