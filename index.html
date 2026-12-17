@@ -565,12 +565,7 @@
         </div>
         <p class="muted" style="margin-top:4px;">Saved only on your phone. Lets you ask any question or tell Gemini to log spends/income.</p>
       </div>
-      <div class="chips">
-        <span class="chip" onclick="quickAsk('How do I stretch my current cash until payday?')">📅 Stretch my cash</span>
-        <span class="chip" onclick="quickAsk('Am I on track for my 600k rent?')">🏠 ₦600k Rent check</span>
-        <span class="chip" onclick="quickAsk('Can I spend 5000 on enjoyment today?')">🍔 Can I spend ₦5k?</span>
-        <span class="chip" onclick="quickAsk('Give me a full honest checkup')">📊 Full checkup</span>
-      </div>
+      <div class="chips" id="advisorChips"></div>
       <div class="chat-box" id="chatBox"></div>
       <div id="pendingAiActionBox"></div>
       <div class="row">
@@ -1303,6 +1298,43 @@
             `;
           }).join('')
         : (!pcs.length ? '<div class="muted">No unlabelled bank alerts waiting. Tap "Sync Gmail Now" anytime to check ALAT, Access &amp; OPay.</div>' : '');
+
+      // Dynamic Context-Aware Suggested Questions for Gemini
+      const chipsEl = document.getElementById('advisorChips');
+      if (chipsEl) {
+        const suggestions = [];
+        const recentCredit = monthCredits.find(t => (now - new Date(t.date)) <= 3 * 86400000);
+        if (spentToday > dailyCap && dailyCap > 0) {
+          suggestions.push({ label: '⚠️ Overspent today — recover?', q: `I spent ${fmt(spentToday)} today which is over my ${fmt(dailyCap)}/day limit. How do I adjust the next few days?` });
+        }
+        if (state.survivalMode) {
+          suggestions.push({ label: `🚨 Stretch ${fmt(safeTotal)} (${sDays}d)`, q: `I'm in Survival Mode with ${fmt(safeTotal)} for ${sDays} days. Give me a strict daily plan.` });
+        }
+        if (recentCredit || daysLeft <= 3) {
+          suggestions.push({ label: '💼 Payday split check', q: `Payday is ${recentCredit ? 'here' : 'in ' + daysLeft + ' days'}. How should I divide it for my ₦600k rent and ₦150k loan?` });
+        }
+        if (enjBucket.balance <= 0) {
+          suggestions.push({ label: '🍔 Enjoyment is ₦0', q: 'My Enjoyment bucket is ₦0. Help me avoid impulse spending until payday.' });
+        } else {
+          suggestions.push({ label: '🍔 Can I flex ₦5k?', q: 'Can I afford to spend ₦5,000 on enjoyment today?' });
+        }
+        // Top spending category this month
+        const spendByCat = {};
+        monthDebits.forEach(t => {
+          const cat = (t.source || '').split(':')[0].trim() || 'Bills';
+          spendByCat[cat] = (spendByCat[cat] || 0) + Math.abs(t.amount);
+        });
+        const topCat = Object.entries(spendByCat).sort((a, b) => b[1] - a[1])[0];
+        if (topCat) {
+          suggestions.push({ label: `📊 ${topCat[0]} trending (${fmt(topCat[1])})`, q: `${topCat[0]} is my highest spend this month at ${fmt(topCat[1])}. Is that healthy or should I cut back?` });
+        }
+        if (suggestions.length < 4) {
+          suggestions.push({ label: '🏠 ₦600k Rent check', q: 'Am I on track for my 600k rent in 4 months?' });
+        }
+        chipsEl.innerHTML = suggestions.slice(0, 4).map(s =>
+          `<span class="chip" data-q="${s.q.replace(/"/g, '&quot;')}" onclick="quickAsk(this.dataset.q)">${s.label}</span>`
+        ).join('');
+      }
 
       // Chat & Gemini indicator
       const gKeyInp = document.getElementById('geminiKeyInput');
