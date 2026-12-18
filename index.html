@@ -401,6 +401,7 @@
       <span class="brand-badge">Smart Finance</span>
     </div>
     <div class="header-actions">
+      <button class="small" id="lockAppBtn" style="display:none;" onclick="lockAppNow()">🔒 Lock</button>
       <button class="small warn" onclick="openGuide()">💡 Guide</button>
       <button class="small" onclick="openSettingsModal()">⚙️ Settings</button>
     </div>
@@ -411,6 +412,7 @@
 
     <!-- TAB 1: HOME -->
     <div class="tab-panel active" id="tab-home">
+      <div id="billReminderBox"></div>
       <!-- Dynamic Hero Card (Left Today in Survival Mode / Safe to Spend in Standard Mode) -->
       <section class="card" id="heroPrimaryCard" style="border-top:4px solid var(--accent); background:linear-gradient(180deg, #ecfdf5 0%, #ffffff 70%);">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
@@ -421,7 +423,24 @@
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="small primary" onclick="openQuickCash()">✏️ Set Balance</button>
+            <button class="small" onclick="toggleReconcilePanel()">🏦 Reconcile</button>
             <button class="small" id="survivalToggleBtn" onclick="toggleSurvivalMode()">Switch Mode</button>
+          </div>
+        </div>
+        <div id="reconcilePanel" style="display:none; margin-top:12px; padding:12px; background:var(--surface-2); border:1px solid var(--border); border-radius:12px;">
+          <div style="font-weight:700; font-size:0.88rem; margin-bottom:4px;">🏦 Bank Balance Reconciliation</div>
+          <p class="muted" style="margin-bottom:8px;">Check if NairaFlow matches your real bank balance.</p>
+          <div class="row" style="margin-bottom:6px;">
+            <select id="reconcileScope" onchange="previewReconcile()">
+              <option value="spendable">Spendable Cash (OPay / Daily)</option>
+              <option value="all">All Pots Total (All Banks)</option>
+            </select>
+            <input type="number" id="reconcileActualInput" placeholder="Actual bank balance (₦)" oninput="previewReconcile()" />
+          </div>
+          <div id="reconcilePreviewBox" class="muted" style="margin-bottom:8px;"></div>
+          <div class="row">
+            <button class="small" onclick="toggleReconcilePanel()">Cancel</button>
+            <button class="small primary" onclick="applyReconcile()">✓ Reconcile Now</button>
           </div>
         </div>
       </section>
@@ -668,7 +687,10 @@
       <div class="card">
         <div class="card-title">
           <span style="color:var(--danger);">Debits (Spending) <span class="tip-btn" onclick="showTip('history')">?</span></span>
-          <button class="small danger" onclick="askReset()">Reset Balances</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="small" onclick="exportCsvStatement()">📄 Export CSV</button>
+            <button class="small danger" onclick="askReset()">Reset Balances</button>
+          </div>
         </div>
         <div class="row" style="margin-bottom:6px;">
           <input type="text" id="debitFilter" placeholder="Search debits (e.g. Food, Data, OPay)..." oninput="render()" style="flex:2;" />
@@ -853,6 +875,15 @@
           </div>
           <p class="muted">Updates your Rent countdown and Loan payoff progress trackers on Home.</p>
         </div>
+
+        <div class="tip-row">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-weight:700;">📅 Recurring Fixed Bills</span>
+            <button class="small" onclick="addRecurringBill()">+ Add Bill</button>
+          </div>
+          <div id="recurringBillInputs" style="display:grid; gap:8px; margin-bottom:6px;"></div>
+          <p class="muted">Reminds you on Home 5 days before a fixed bill is due (e.g. Unlimited Internet ₦25,000).</p>
+        </div>
       </div>
 
       <!-- 2. Rules & Splits -->
@@ -939,6 +970,15 @@
           <div id="appHealthBox" class="muted"></div>
         </div>
         <div class="tip-row">
+          <div style="font-weight:700; margin-bottom:6px;">🔒 4-Digit App PIN Lock (This Device Only)</div>
+          <div class="row" style="margin-bottom:6px;">
+            <input type="password" id="setPinInput" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Enter 4-digit PIN (e.g. 1234)" />
+            <button class="small primary" style="flex:0 0 auto;" onclick="saveAppPin()">Save PIN</button>
+            <button class="small danger" style="flex:0 0 auto;" onclick="removeAppPin()">Remove</button>
+          </div>
+          <p class="muted" id="pinStatusText">No PIN set. Set a 4-digit PIN to lock balances when opening the app.</p>
+        </div>
+        <div class="tip-row">
           <div style="font-weight:700; margin-bottom:6px; color:var(--danger);">⚠️ Reset Data</div>
           <button class="small danger" onclick="closeSettingsModal(); askReset();">Reset Balances &amp; Logs</button>
           <p class="muted" style="margin-top:4px;">Resets balances and logs to ₦0 while keeping your Gmail link and income sources safe.</p>
@@ -946,6 +986,18 @@
       </div>
 
       <button class="primary" style="width:100%; margin-top:6px;" onclick="saveAllSettings()">✓ Save Settings</button>
+    </div>
+  </div>
+
+  <!-- 4-Digit App PIN Lock Overlay -->
+  <div id="pinLockOverlay" style="display:none; position:fixed; inset:0; background:var(--bg); z-index:999; align-items:center; justify-content:center; padding:20px;">
+    <div class="card" style="max-width:340px; width:100%; text-align:center; padding:24px;">
+      <div style="font-size:2rem; margin-bottom:6px;">🔒</div>
+      <div style="font-weight:800; font-size:1.1rem; margin-bottom:4px;">NairaFlow Locked</div>
+      <p class="muted" style="margin-bottom:14px;">Enter your 4-digit PIN to unlock your balances.</p>
+      <input type="password" id="unlockPinInput" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="••••" style="text-align:center; font-size:1.4rem; letter-spacing:8px; margin-bottom:10px;" onkeydown="if(event.key==='Enter') unlockAppWithPin()" />
+      <div id="unlockPinError" style="color:var(--danger); font-size:0.8rem; min-height:18px; margin-bottom:8px;"></div>
+      <button class="primary" style="width:100%;" onclick="unlockAppWithPin()">Unlock NairaFlow</button>
     </div>
   </div>
 
@@ -1341,6 +1393,10 @@
       `).join('');
       updateSettingsSplitTotal();
       renderJobInputs();
+      renderRecurringBillInputs();
+      const pinSet = !!localStorage.getItem('nairaflow_pin');
+      const pinTxt = document.getElementById('pinStatusText');
+      if (pinTxt) pinTxt.textContent = pinSet ? '🔒 4-Digit PIN is active on this device.' : 'No PIN set. Set a 4-digit PIN to lock balances when opening the app.';
       document.getElementById('setGeminiKey').value = state.geminiKey || '';
       document.getElementById('setAiCanEditSettings').checked = state.aiCanEditSettings !== false;
       document.getElementById('gmailUrlInput').value = state.gmailUrl || '';
@@ -1388,6 +1444,16 @@
         day: Math.min(31, Math.max(1, parseInt(document.getElementById(`jday_${i}`)?.value) || j.day)),
         expected: parseFloat(document.getElementById(`jexp_${i}`)?.value) || j.expected
       }));
+
+      if (Array.isArray(state.recurringBills)) {
+        state.recurringBills = state.recurringBills.map((rb, i) => ({
+          ...rb,
+          name: document.getElementById(`rbname_${i}`)?.value.trim() || rb.name,
+          amount: Math.max(0, parseFloat(document.getElementById(`rbamt_${i}`)?.value) || rb.amount),
+          day: Math.min(31, Math.max(1, parseInt(document.getElementById(`rbday_${i}`)?.value) || rb.day)),
+          bucketId: document.getElementById(`rbbkt_${i}`)?.value || rb.bucketId || 'bills'
+        }));
+      }
 
       const prevGmail = state.gmailUrl || '';
       state.geminiKey = document.getElementById('setGeminiKey').value.trim();
@@ -2072,6 +2138,7 @@
     }
 
     function render() {
+      renderBillReminders();
       const lockedBuckets = state.buckets.filter(b => b.locked);
       const protectedBuckets = state.buckets.filter(b => !b.locked && b.nonNegotiable);
       const safeBuckets = state.buckets.filter(b => !b.locked && !b.nonNegotiable);
@@ -2976,12 +3043,14 @@
       attemptExpense({ bucketId, sub, note, amount: amt, date: new Date().toISOString(), clearManualForm: true });
     }
 
-    // 1-Tap Undo / Delete any accidental Credit or Debit (restores exact deducted amounts only)
+    // 1-Tap Undo / Delete any accidental Credit or Debit (with confirmation guard)
     function deleteTx(txId) {
       haptic(18);
       const idx = state.transactions.findIndex(t => t.id === txId);
       if (idx === -1) return;
       const tx = state.transactions[idx];
+      const amtLabel = tx.amount === 0 ? '₦0' : (tx.amount > 0 ? `+${fmt(tx.amount)}` : `−${fmt(Math.abs(tx.amount))}`);
+      if (!confirm(`Reverse & delete "${tx.source}" (${amtLabel})? This will restore the affected pot balance.`)) return;
       if (tx.amount > 0 && tx.allocations) {
         Object.entries(tx.allocations).forEach(([bid, val]) => {
           const b = state.buckets.find(x => x.id === bid);
@@ -3007,6 +3076,229 @@
       state.transactions.splice(idx, 1);
       save();
       toast('Undone & exact bucket balance restored!');
+    }
+
+    // 1. Bank Balance Reconciliation
+    function toggleReconcilePanel() {
+      haptic(10);
+      const p = document.getElementById('reconcilePanel');
+      if (!p) return;
+      const show = p.style.display === 'none';
+      p.style.display = show ? 'block' : 'none';
+      if (show) previewReconcile();
+    }
+
+    function getReconcileAppTotal(scope) {
+      if (scope === 'all') return state.buckets.reduce((s, b) => s + (Number(b.balance) || 0), 0);
+      return state.buckets.filter(b => b.type === 'spendable').reduce((s, b) => s + (Number(b.balance) || 0), 0);
+    }
+
+    function previewReconcile() {
+      const box = document.getElementById('reconcilePreviewBox');
+      if (!box) return;
+      const scope = document.getElementById('reconcileScope')?.value || 'spendable';
+      const appTotal = getReconcileAppTotal(scope);
+      const raw = document.getElementById('reconcileActualInput')?.value;
+      if (raw === '' || raw === undefined) {
+        box.innerHTML = `App ${scope === 'all' ? 'All Pots' : 'Spendable'} total: <strong>${fmt(appTotal)}</strong>`;
+        return;
+      }
+      const actual = Math.max(0, parseFloat(raw) || 0);
+      const diff = actual - appTotal;
+      if (Math.abs(diff) < 1) {
+        box.innerHTML = `<span style="color:var(--accent); font-weight:700;">✅ Exact match! App and bank both show ${fmt(appTotal)}.</span>`;
+      } else {
+        box.innerHTML = `App: <strong>${fmt(appTotal)}</strong> → Real Bank: <strong>${fmt(actual)}</strong> · Difference: <strong style="color:${diff > 0 ? 'var(--accent)' : 'var(--danger)'};">${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}</strong>`;
+      }
+    }
+
+    function applyReconcile() {
+      haptic(18);
+      const scope = document.getElementById('reconcileScope')?.value || 'spendable';
+      const actual = parseFloat(document.getElementById('reconcileActualInput')?.value);
+      if (isNaN(actual) || actual < 0) { toast('Enter your actual bank balance'); return; }
+      const appTotal = getReconcileAppTotal(scope);
+      const diff = Math.round((actual - appTotal) * 100) / 100;
+      if (Math.abs(diff) < 1) {
+        toggleReconcilePanel();
+        toast('✅ Already an exact match!');
+        return;
+      }
+      const bills = state.buckets.find(b => b.id === 'bills') || state.buckets.find(b => b.type === 'spendable') || state.buckets[0];
+      if (!bills) return;
+      bills.balance = Math.max(0, (Number(bills.balance) || 0) + diff);
+      state.transactions.unshift({
+        id: 'tx_rec_' + Date.now(),
+        source: `🏦 Bank Reconciliation (${scope === 'all' ? 'All Pots' : 'Spendable'}): ${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}`,
+        bucketId: bills.id,
+        sub: 'Reconciliation',
+        isAdjustment: true,
+        amount: diff,
+        date: new Date().toISOString()
+      });
+      document.getElementById('reconcileActualInput').value = '';
+      toggleReconcilePanel();
+      save();
+      toast(`🏦 Reconciled by ${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}`);
+    }
+
+    // 2. 1-Tap CSV Statement Export
+    function exportCsvStatement() {
+      haptic(12);
+      const rows = [['Date', 'Type', 'Category', 'Subcategory', 'Description', 'Amount_NGN']];
+      const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      state.transactions.forEach(t => {
+        const type = t.discardedAlert ? 'Discarded Alert' : (t.amount > 0 ? 'Credit' : (t.amount < 0 ? 'Debit' : 'Note'));
+        const bName = state.buckets.find(b => b.id === t.bucketId)?.name || t.bucketId || '';
+        rows.push([
+          new Date(t.date).toISOString(),
+          type,
+          bName,
+          t.sub || '',
+          t.source || '',
+          Number(t.amount) || 0
+        ]);
+      });
+      const csv = rows.map(r => r.map(esc).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `nairaflow-statement-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      toast('📄 CSV statement downloaded!');
+    }
+
+    // 3. Recurring Fixed Bills & Due-Date Reminders
+    function renderRecurringBillInputs() {
+      const box = document.getElementById('recurringBillInputs');
+      if (!box) return;
+      state.recurringBills = Array.isArray(state.recurringBills) ? state.recurringBills : [];
+      if (!state.recurringBills.length) {
+        box.innerHTML = '<div class="muted">No fixed bills added yet. Tap "+ Add Bill" (e.g. Unlimited Internet ₦25,000).</div>';
+        return;
+      }
+      box.innerHTML = state.recurringBills.map((rb, i) => `
+        <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:8px; display:grid; gap:6px;">
+          <div class="row">
+            <input type="text" id="rbname_${i}" value="${rb.name}" placeholder="Bill name (e.g. Unlimited Internet)" style="flex:2;" />
+            <input type="number" id="rbamt_${i}" value="${rb.amount}" placeholder="₦ Amount" style="flex:1;" />
+          </div>
+          <div class="row">
+            <input type="number" id="rbday_${i}" value="${rb.day}" min="1" max="31" placeholder="Due day (1-31)" style="flex:1;" />
+            <select id="rbbkt_${i}" style="flex:2;">${state.buckets.map(b => `<option value="${b.id}" ${b.id === rb.bucketId ? 'selected' : ''}>${b.name}</option>`).join('')}</select>
+            <button class="small danger" style="flex:0 0 auto;" onclick="removeRecurringBill(${i})">✕</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function addRecurringBill() {
+      state.recurringBills = Array.isArray(state.recurringBills) ? state.recurringBills : [];
+      state.recurringBills.push({ id: 'rb_' + Date.now(), name: 'Unlimited Internet', amount: 25000, day: 1, bucketId: 'data', lastPaidMonth: '' });
+      renderRecurringBillInputs();
+    }
+
+    function removeRecurringBill(idx) {
+      state.recurringBills.splice(idx, 1);
+      renderRecurringBillInputs();
+    }
+
+    function renderBillReminders() {
+      const box = document.getElementById('billReminderBox');
+      if (!box) return;
+      const bills = Array.isArray(state.recurringBills) ? state.recurringBills : [];
+      if (!bills.length) { box.innerHTML = ''; return; }
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const today = now.getDate();
+      const dueSoon = bills.map((rb, idx) => ({ rb, idx })).filter(({ rb }) => {
+        if (rb.lastPaidMonth === ym) return false;
+        const diff = rb.day - today;
+        return diff <= 5 && diff >= -7;
+      });
+      if (!dueSoon.length) { box.innerHTML = ''; return; }
+      box.innerHTML = dueSoon.map(({ rb, idx }) => {
+        const diff = rb.day - today;
+        const dueTxt = diff === 0 ? 'due TODAY' : (diff > 0 ? `due in ${diff} day(s)` : `${Math.abs(diff)} day(s) overdue`);
+        return `
+          <div class="card" style="padding:10px 14px; margin-bottom:10px; border-color:#fcd34d; background:#fffbeb; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div style="font-size:0.84rem;">
+              <strong>📅 ${rb.name} (${fmt(rb.amount)})</strong> is <span style="color:#92400e; font-weight:700;">${dueTxt}</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="small primary" onclick="payRecurringBill(${idx})">✓ Pay Now</button>
+              <button class="small" onclick="dismissRecurringBill(${idx})">Mark Done</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function payRecurringBill(idx) {
+      const rb = state.recurringBills?.[idx];
+      if (!rb) return;
+      const now = new Date();
+      rb.lastPaidMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      attemptExpense({ bucketId: rb.bucketId || 'bills', sub: 'Fixed Bill', note: rb.name, amount: rb.amount, date: now.toISOString() });
+    }
+
+    function dismissRecurringBill(idx) {
+      const rb = state.recurringBills?.[idx];
+      if (!rb) return;
+      const now = new Date();
+      rb.lastPaidMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      save();
+      toast(`Marked ${rb.name} done for this month`);
+    }
+
+    // 4. 4-Digit App PIN Lock (Stored locally only)
+    function saveAppPin() {
+      const pin = (document.getElementById('setPinInput')?.value || '').trim();
+      if (!/^\d{4}$/.test(pin)) { toast('Enter a valid 4-digit number PIN'); return; }
+      localStorage.setItem('nairaflow_pin', pin);
+      document.getElementById('setPinInput').value = '';
+      const txt = document.getElementById('pinStatusText');
+      if (txt) txt.textContent = '🔒 4-Digit PIN is active on this device.';
+      const btn = document.getElementById('lockAppBtn');
+      if (btn) btn.style.display = 'inline-block';
+      toast('🔒 4-digit App PIN saved!');
+    }
+
+    function removeAppPin() {
+      localStorage.removeItem('nairaflow_pin');
+      const txt = document.getElementById('pinStatusText');
+      if (txt) txt.textContent = 'No PIN set. Set a 4-digit PIN to lock balances when opening the app.';
+      const btn = document.getElementById('lockAppBtn');
+      if (btn) btn.style.display = 'none';
+      toast('App PIN removed');
+    }
+
+    function lockAppNow() {
+      if (!localStorage.getItem('nairaflow_pin')) return;
+      const ov = document.getElementById('pinLockOverlay');
+      if (ov) {
+        ov.style.display = 'flex';
+        document.getElementById('unlockPinInput').value = '';
+        document.getElementById('unlockPinError').textContent = '';
+        setTimeout(() => document.getElementById('unlockPinInput')?.focus(), 100);
+      }
+    }
+
+    function unlockAppWithPin() {
+      const expected = localStorage.getItem('nairaflow_pin');
+      const entered = (document.getElementById('unlockPinInput')?.value || '').trim();
+      if (!expected || entered === expected) {
+        document.getElementById('pinLockOverlay').style.display = 'none';
+        document.getElementById('unlockPinError').textContent = '';
+      } else {
+        document.getElementById('unlockPinError').textContent = 'Incorrect PIN — try again';
+        document.getElementById('unlockPinInput').value = '';
+      }
+    }
+
+    function checkPinLockOnStart() {
+      const hasPin = !!localStorage.getItem('nairaflow_pin');
+      const btn = document.getElementById('lockAppBtn');
+      if (btn) btn.style.display = hasPin ? 'inline-block' : 'none';
+      if (hasPin) lockAppNow();
     }
 
     // Gmail Sync with Self-Transfer Guard & Auto-Sync on Open
@@ -4016,6 +4308,7 @@
     }
 
     safeRender();
+    checkPinLockOnStart();
     runIntegrityWatchdog(false);
     setInterval(() => runIntegrityWatchdog(false), 45000);
     idbRecoverIfEmpty();
