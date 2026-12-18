@@ -684,6 +684,7 @@
           <select id="debitRange" onchange="render()">
             <option value="all">All Time</option>
             <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
             <option value="7d">Last 7 Days</option>
             <option value="month">This Month</option>
           </select>
@@ -2107,8 +2108,9 @@
       if (dbfSel) {
         const prevDbf = dbfSel.value || 'all';
         dbfSel.innerHTML = `<option value="all">All Categories</option>` +
-          state.buckets.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
-        dbfSel.value = (prevDbf === 'all' || state.buckets.some(b => b.id === prevDbf)) ? prevDbf : 'all';
+          state.buckets.map(b => `<option value="${b.id}">${b.name}</option>`).join('') +
+          `<option value="discarded">🗑️ Discarded Alerts</option>`;
+        dbfSel.value = (prevDbf === 'all' || prevDbf === 'discarded' || state.buckets.some(b => b.id === prevDbf)) ? prevDbf : 'all';
       }
 
       const jobSel = document.getElementById('jobSelect');
@@ -2340,15 +2342,23 @@
       const dSort = document.getElementById('debitSort')?.value || 'newest';
       const dRange = document.getElementById('debitRange')?.value || 'all';
       const dBucket = document.getElementById('debitBucketFilter')?.value || 'all';
+      const yesterday = new Date(now);
+      yesterday.setDate(now.getDate() - 1);
       let debits = state.transactions.filter(t => {
-        if (t.amount >= 0) return false;
-        if (!t.source.toLowerCase().includes(df)) return false;
-        if (dBucket !== 'all') {
-          const bName = (state.buckets.find(x => x.id === dBucket)?.name || '').toLowerCase();
-          if (t.bucketId !== dBucket && !t.source.toLowerCase().startsWith(bName)) return false;
+        const isDiscarded = !!(t.discardedAlert || t.bucketId === 'discarded');
+        if (dBucket === 'discarded') {
+          if (!isDiscarded) return false;
+        } else {
+          if (t.amount >= 0) return false;
+          if (dBucket !== 'all') {
+            const bName = (state.buckets.find(x => x.id === dBucket)?.name || '').toLowerCase();
+            if (t.bucketId !== dBucket && !t.source.toLowerCase().startsWith(bName)) return false;
+          }
         }
+        if (!t.source.toLowerCase().includes(df)) return false;
         const td = new Date(t.date);
         if (dRange === 'today') return td.toDateString() === now.toDateString();
+        if (dRange === 'yesterday') return td.toDateString() === yesterday.toDateString();
         if (dRange === '7d') return (now - td) <= 7 * 86400000;
         if (dRange === 'month') return td.getMonth() === now.getMonth() && td.getFullYear() === now.getFullYear();
         return true;
@@ -2365,7 +2375,7 @@
       // Debit Data Analysis
       const dab = document.getElementById('debitAnalyticsBox');
       if (dab) {
-        if (debits.length > 0) {
+        if (debits.length > 0 && dBucket !== 'discarded') {
           const totalSpent = debits.reduce((s, t) => s + Math.abs(t.amount), 0);
           const avgSpent = totalSpent / debits.length;
           const biggest = debits.reduce((m, t) => Math.abs(t.amount) > Math.abs(m.amount) ? t : m, debits[0]);
@@ -2421,12 +2431,15 @@
                 <div class="job-meta">${new Date(t.date).toLocaleString()}</div>
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
-                <span style="color:var(--danger); font-weight:700;">-${fmt(Math.abs(t.amount))}</span>
+                ${t.discardedAlert
+                  ? `<span class="muted" style="font-size:0.8rem;">Discarded (${fmt(t.discardedAlert.amount)})</span>
+                     <button class="small" style="padding:3px 8px;" onclick="restoreDiscardedTx('${t.id}')">↩️ Restore</button>`
+                  : `<span style="color:var(--danger); font-weight:700;">-${fmt(Math.abs(t.amount))}</span>`}
                 <button class="icon-btn" title="Undo / Delete" onclick="deleteTx('${t.id}')">✕</button>
               </div>
             </div>
           `).join('')
-        : '<div class="muted">No debits found.</div>';
+        : `<div class="muted">${dBucket === 'discarded' ? 'No discarded alerts found.' : 'No debits found.'}</div>`;
     }
 
     // Set exact current cash balances (so user can put ₦44,201 directly into Bills/Survival today)
@@ -2984,6 +2997,18 @@
       state.lastDiscardedDebit = null;
       save();
       toast('Restored discarded Gmail alert');
+    }
+
+    function restoreDiscardedTx(txId) {
+      const txIdx = state.transactions.findIndex(t => t.id === txId);
+      if (txIdx < 0) return;
+      const tx = state.transactions[txIdx];
+      if (!tx.discardedAlert) return;
+      state.pendingDebits = state.pendingDebits || [];
+      state.pendingDebits.unshift({ ...tx.discardedAlert });
+      state.transactions.splice(txIdx, 1);
+      save();
+      toast('Restored alert to Pending Debits');
     }
 
     function confirmSelfTransferPair(ci, di) {
