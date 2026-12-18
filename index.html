@@ -2610,14 +2610,22 @@
       }
       save();
 
+      const safeTotal = state.buckets.filter(x => x.type === 'spendable').reduce((s, x) => s + x.balance, 0);
+      const { leftToday, futureDailyCap, futureDays } = getSurvivalMetrics(safeTotal);
+      const paceMsg = leftToday >= 0
+        ? `${fmt(leftToday)} left today`
+        : `Over by ${fmt(Math.abs(leftToday))} today (next ${futureDays}d: ${fmt(futureDailyCap)}/day)`;
+      const statusSuffix = state.survivalMode ? paceMsg : `${paceMsg} · ${fmt(safeTotal)} available`;
+
       if (outAmt > 0) {
-        toast(`Logged −${fmt(amount)} (${fmt(covered)} from pots + ${fmt(outAmt)} outside app)`);
+        toast(`Logged −${fmt(amount)} (${fmt(covered)} pots + ${fmt(outAmt)} outside) · ${statusSuffix}`);
       } else {
         const otherPots = Object.keys(deductedMap || {}).filter(id => id !== bucketId);
         toast(otherPots.length
-          ? `Logged −${fmt(amount)} (used ${otherPots.map(id => state.buckets.find(x => x.id === id)?.name).filter(Boolean).join(' + ')})`
-          : `Logged −${fmt(amount)} (${b ? b.name : 'Spend'}${sub ? ' › ' + sub : ''})`);
+          ? `Logged −${fmt(amount)} (used ${otherPots.map(id => state.buckets.find(x => x.id === id)?.name).filter(Boolean).join(' + ')}) · ${statusSuffix}`
+          : `Logged −${fmt(amount)} (${b ? b.name : 'Spend'}${sub ? ' › ' + sub : ''}) · ${statusSuffix}`);
       }
+      sendNotify('NairaFlow Spend Logged', `−${fmt(amount)} (${b ? b.name : 'Spend'}) · ${statusSuffix}`);
     }
 
     function attemptExpense(req) {
