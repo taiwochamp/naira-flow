@@ -2327,7 +2327,7 @@
       // Separate Credits & Debits with Filters, Sorting & Debit Analytics
       const cf = (document.getElementById('creditFilter')?.value || '').toLowerCase();
       const cSort = document.getElementById('creditSort')?.value || 'newest';
-      let credits = state.transactions.filter(t => t.amount >= 0 && t.source.toLowerCase().includes(cf));
+      let credits = state.transactions.filter(t => t.amount > 0 && !t.discardedAlert && t.source.toLowerCase().includes(cf));
       credits.sort((a, b) => {
         if (cSort === 'oldest') return new Date(a.date) - new Date(b.date);
         if (cSort === 'highest') return b.amount - a.amount;
