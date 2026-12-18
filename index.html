@@ -2218,6 +2218,7 @@
                   <input type="text" id="pdb_n_${i}" placeholder="Note (optional)" />
                   <button class="small primary" style="flex:0 0 auto;" onclick="confirmDebit(${i})">Save</button>
                   <button class="small" style="flex:0 0 auto;" onclick="skipDebit(${i})" title="Ignore if you just moved cash to OPay">⇄ Self-Transfer</button>
+                  <button class="small" style="flex:0 0 auto; color:var(--danger);" onclick="discardDebit(${i})" title="Discard (already logged manually)">🗑️ Discard</button>
                 </div>
               </div>
             `;
@@ -2952,6 +2953,37 @@
       state.pendingDebits.splice(idx, 1);
       save();
       toast('Ignored self-transfer withdrawal');
+    }
+
+    function discardDebit(idx) {
+      haptic(12);
+      const d = state.pendingDebits[idx];
+      if (!d) return;
+      state.pendingDebits.splice(idx, 1);
+      state.lastDiscardedDebit = { alert: { ...d }, idx };
+      state.transactions.unshift({
+        id: 'tx_discard_' + Date.now(),
+        source: `🗑️ Discarded Gmail Alert (${fmt(d.amount)} — already logged): ${d.snippet || 'Withdrawal'}`,
+        bucketId: 'discarded',
+        sub: 'Duplicate Alert',
+        amount: 0,
+        discardedAlert: { ...d },
+        date: new Date().toISOString()
+      });
+      save();
+      toast('Discarded alert (logged in Activity) · <button class="small" style="margin-left:6px;padding:2px 8px;" onclick="undoDiscardDebit()">Undo</button>');
+    }
+
+    function undoDiscardDebit() {
+      const last = state.lastDiscardedDebit;
+      if (!last || !last.alert) return;
+      state.pendingDebits = state.pendingDebits || [];
+      state.pendingDebits.splice(Math.min(last.idx, state.pendingDebits.length), 0, last.alert);
+      const txIdx = state.transactions.findIndex(t => t.discardedAlert && t.discardedAlert.id === last.alert.id);
+      if (txIdx >= 0) state.transactions.splice(txIdx, 1);
+      state.lastDiscardedDebit = null;
+      save();
+      toast('Restored discarded Gmail alert');
     }
 
     function confirmSelfTransferPair(ci, di) {
