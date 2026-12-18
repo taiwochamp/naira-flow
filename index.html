@@ -507,6 +507,7 @@
       <div id="pendingCreditsBox"></div>
       <div id="pendingDebitsBox"></div>
     </section>
+    <section id="watchdogBox" style="margin-bottom:10px;"></section>
     </div><!-- /tab-home -->
 
     <!-- TAB 2: CATEGORIES & JOBS -->
@@ -1663,11 +1664,169 @@
       }
     }
 
+    function runIntegrityWatchdog(fromSave = false) {
+      if (!state || !Array.isArray(state.buckets) || state.buckets.length === 0) return { ok: false, issues: ['Missing buckets'], repairs: [] };
+      const repairs = [];
+      const issues = [];
+      const nowIso = new Date().toISOString();
+
+      // 1. Bucket balances, split %, types & subcategories
+      state.buckets.forEach(b => {
+        if (!Number.isFinite(Number(b.balance)) || Number(b.balance) < 0) {
+          repairs.push(`Reset corrupted balance on ${b.name} to ₦0`);
+          b.balance = 0;
+        } else {
+          b.balance = Math.round(Number(b.balance) * 100) / 100;
+        }
+        if (!Number.isFinite(Number(b.pct)) || Number(b.pct) < 0) {
+          repairs.push(`Reset invalid split % on ${b.name}`);
+          b.pct = 0;
+        }
+        if (!['spendable', 'nonneg', 'locked'].includes(b.type)) {
+          b.type = b.locked ? 'locked' : (b.nonNegotiable ? 'nonneg' : 'spendable');
+          repairs.push(`Fixed category type for ${b.name}`);
+        }
+        b.locked = b.type === 'locked';
+        b.nonNegotiable = b.type === 'nonneg';
+        if (!Array.isArray(b.subs) || !b.subs.length) b.subs = ['General'];
+      });
+
+      // 2. Auto-normalize income split % to 100% if drifted
+      const pctSum = Math.round(state.buckets.reduce((s, b) => s + (Number(b.pct) || 0), 0) * 10) / 10;
+      if (Math.abs(pctSum - 100) > 0.5) {
+        if (pctSum > 0) {
+          let running = 0;
+          state.buckets.forEach((b, idx) => {
+            if (idx === state.buckets.length - 1) {
+              b.pct = Math.max(0, Math.round((100 - running) * 10) / 10);
+            } else {
+              b.pct = Math.round(((Number(b.pct) / pctSum) * 100) * 10) / 10;
+              running += b.pct;
+            }
+          });
+          repairs.push(`Auto-normalized income split % from ${pctSum}% to 100%`);
+        } else {
+          issues.push(`Income split % totals 0% (check Settings → Rules)`);
+        }
+      }
+
+      // 3. Transaction ledger integrity, NaN guard & dedup
+      if (!Array.isArray(state.transactions)) state.transactions = [];
+      const seenTxIds = new Set();
+      const cleanTxs = [];
+      state.transactions.forEach((t, i) => {
+        if (!t || typeof t !== 'object') { repairs.push('Removed malformed transaction'); return; }
+        if (!t.id) { t.id = 'tx_fix_' + Date.now() + '_' + i; repairs.push('Added missing transaction ID'); }
+        if (seenTxIds.has(t.id)) { repairs.push(`Removed duplicate transaction (${t.source || t.id})`); return; }
+        seenTxIds.add(t.id);
+        if (t.discardedAlert || t.bucketId === 'discarded') {
+          if (Number(t.amount) !== 0) { t.amount = 0; repairs.push('Forced discarded alert amount to ₦0'); }
+        } else if (!Number.isFinite(Number(t.amount))) {
+          t.amount = 0;
+          repairs.push(`Repaired invalid amount on "${t.source || 'transaction'}"`);
+        }
+        if (!t.date || isNaN(new Date(t.date).getTime())) {
+          t.date = nowIso;
+          repairs.push(`Repaired missing date on "${t.source || 'transaction'}"`);
+        }
+        cleanTxs.push(t);
+      });
+      if (cleanTxs.length !== state.transactions.length) state.transactions = cleanTxs;
+
+      // 4. Deduplicate pending Gmail credits & debits
+      ['pendingCredits', 'pendingDebits'].forEach(qKey => {
+        if (!Array.isArray(state[qKey])) state[qKey] = [];
+        const seen = new Set();
+        const deduped = state[qKey].filter(item => {
+          if (!item || !item.id || seen.has(item.id)) return false;
+          seen.add(item.id);
+          return true;
+        });
+        if (deduped.length !== state[qKey].length) {
+          repairs.push(`Deduplicated ${state[qKey].length - deduped.length} duplicate alert(s) in ${qKey}`);
+          state[qKey] = deduped;
+        }
+      });
+
+      // 5. Survival days & Survival Math consistency check
+      const rawDays = Number(state.survivalDays);
+      if (!Number.isFinite(rawDays) || rawDays < 1 || rawDays > 90) {
+        state.survivalDays = Math.min(90, Math.max(1, Math.round(rawDays) || 21));
+        repairs.push(`Clamped survivalDays to ${state.survivalDays}`);
+      }
+      const safeTotal = state.buckets.filter(b => b.type === 'spendable').reduce((s, b) => s + b.balance, 0);
+      const metrics = getSurvivalMetrics(safeTotal);
+      if (!Number.isFinite(metrics.leftToday) || !Number.isFinite(metrics.todayAllowance) || !Number.isFinite(metrics.futureDailyCap)) {
+        issues.push('Daily allowance math produced non-finite value');
+      } else if (Math.abs((metrics.todayAllowance - metrics.spentToday) - metrics.leftToday) > 0.01) {
+        issues.push('Left-today tally mismatch detected');
+      }
+
+      // 6. Loan & Rent goal bounds
+      if (state.loanGoal) {
+        if (!Number.isFinite(Number(state.loanGoal.target)) || state.loanGoal.target < 0) {
+          state.loanGoal.target = 0;
+          repairs.push('Reset invalid loan target');
+        }
+        if (!Number.isFinite(Number(state.loanGoal.remaining)) || state.loanGoal.remaining < 0) {
+          state.loanGoal.remaining = 0;
+          repairs.push('Clamped negative loan remaining to ₦0');
+        }
+      }
+      if (state.rentGoal && (!Number.isFinite(Number(state.rentGoal.target)) || state.rentGoal.target < 0)) {
+        state.rentGoal.target = 0;
+        repairs.push('Reset invalid rent target');
+      }
+
+      // 7. Record audit log if any auto-repairs occurred
+      state.watchdogLog = Array.isArray(state.watchdogLog) ? state.watchdogLog : [];
+      if (repairs.length > 0) {
+        repairs.forEach(msg => state.watchdogLog.unshift({ date: nowIso, msg }));
+        state.watchdogLog = state.watchdogLog.slice(0, 20);
+        if (!fromSave) {
+          try { localStorage.setItem('nairaflow_v1', JSON.stringify(state)); } catch {}
+          safeRender();
+        }
+        toast(`🛡️ Watchdog auto-fixed: ${repairs[0]}`);
+      }
+
+      window._lastWatchdog = {
+        checkedAt: nowIso,
+        checksTotal: 6,
+        issues,
+        repairsCount: state.watchdogLog.length,
+        ok: issues.length === 0
+      };
+      renderWatchdogBox();
+      return window._lastWatchdog;
+    }
+
+    function renderWatchdogBox() {
+      const el = document.getElementById('watchdogBox');
+      if (!el || !window._lastWatchdog) return;
+      const w = window._lastWatchdog;
+      const tStr = new Date(w.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const recentLogs = (state.watchdogLog || []).slice(0, 5);
+      el.innerHTML = `
+        <details style="background:${w.ok ? 'var(--surface-2)' : '#fffbeb'}; border:1px solid ${w.ok ? 'var(--border)' : '#fcd34d'}; border-radius:10px; padding:8px 12px; font-size:0.78rem;">
+          <summary style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; font-weight:600; color:${w.ok ? 'var(--muted)' : '#92400e'};">
+            <span>${w.ok ? '🛡️ Auto-Watchdog: All tallies verified' : `⚠️ Watchdog: ${w.issues.length} issue(s) detected`}</span>
+            <span style="font-weight:400;">Checked ${tStr}</span>
+          </summary>
+          <div style="margin-top:8px; color:var(--text); line-height:1.45;">
+            <div>Runs automatically after every update and every 45s.</div>
+            ${w.issues.length ? `<div style="margin-top:4px; color:var(--danger);">${w.issues.map(i => `• ${i}`).join('<br>')}</div>` : '<div style="margin-top:4px; color:var(--accent);">✓ Balances, split %, ledger, goals &amp; daily math all tally.</div>'}
+            ${recentLogs.length ? `<div style="margin-top:6px; color:var(--muted);"><strong>Recent auto-repairs:</strong><br>${recentLogs.map(l => `• ${new Date(l.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} — ${l.msg}`).join('<br>')}</div>` : ''}
+          </div>
+        </details>`;
+    }
+
     function save() {
       if (!sanitizeStateInvariants(state)) {
         logAppError('Blocked invalid state write');
         return;
       }
+      runIntegrityWatchdog(true);
       state.lastLocalEdit = new Date().toISOString();
       try {
         localStorage.setItem('nairaflow_v1', JSON.stringify(state));
@@ -1677,6 +1836,7 @@
       saveRollingSnapshot(state);
       idbSaveBackup(state);
       safeRender();
+      renderWatchdogBox();
       if (state.ghToken) {
         clearTimeout(window._cloudSaveTimer);
         window._cloudSaveTimer = setTimeout(() => cloudSave(true), 2000);
@@ -3819,6 +3979,8 @@
     }
 
     safeRender();
+    runIntegrityWatchdog(false);
+    setInterval(() => runIntegrityWatchdog(false), 45000);
     idbRecoverIfEmpty();
     checkNewerCloudBackup();
     // Quietly auto-sync Gmail alerts whenever you open the app!
