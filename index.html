@@ -1706,7 +1706,12 @@
           });
           repairs.push(`Auto-normalized income split % from ${pctSum}% to 100%`);
         } else {
-          issues.push(`Income split % totals 0% (check Settings → Rules)`);
+          issues.push({
+            msg: 'Income split % totals 0%',
+            fix: 'Open Settings → Rules and set your category split percentages so they add up to 100%.',
+            actionLabel: 'Open Rules',
+            actionFn: "openSettingsModal('rules')"
+          });
         }
       }
 
@@ -1757,9 +1762,19 @@
       const safeTotal = state.buckets.filter(b => b.type === 'spendable').reduce((s, b) => s + b.balance, 0);
       const metrics = getSurvivalMetrics(safeTotal);
       if (!Number.isFinite(metrics.leftToday) || !Number.isFinite(metrics.todayAllowance) || !Number.isFinite(metrics.futureDailyCap)) {
-        issues.push('Daily allowance math produced non-finite value');
+        issues.push({
+          msg: 'Daily allowance math produced an invalid number',
+          fix: 'Open Settings → Pace & Goals and set Survival Days (1–90), or use Set Balance on Home.',
+          actionLabel: 'Open Pace',
+          actionFn: "openSettingsModal('pace')"
+        });
       } else if (Math.abs((metrics.todayAllowance - metrics.spentToday) - metrics.leftToday) > 0.01) {
-        issues.push('Left-today tally mismatch detected');
+        issues.push({
+          msg: 'Left-today tally mismatch detected',
+          fix: 'Tap Set Balance on Home to reset today’s starting spendable cash cleanly.',
+          actionLabel: 'Set Balance',
+          actionFn: 'openQuickCash()'
+        });
       }
 
       // 6. Loan & Rent goal bounds
@@ -1778,7 +1793,7 @@
         repairs.push('Reset invalid rent target');
       }
 
-      // 7. Record audit log if any auto-repairs occurred
+      // 7. Record audit log & send notifications
       state.watchdogLog = Array.isArray(state.watchdogLog) ? state.watchdogLog : [];
       if (repairs.length > 0) {
         repairs.forEach(msg => state.watchdogLog.unshift({ date: nowIso, msg }));
@@ -1788,6 +1803,23 @@
           safeRender();
         }
         toast(`🛡️ Watchdog auto-fixed: ${repairs[0]}`);
+        if (typeof sendNotify === 'function') {
+          sendNotify('NairaFlow Watchdog Auto-Fixed', repairs.join(' · '));
+        }
+      }
+
+      const issueSig = issues.map(i => i.msg).join('|');
+      if (issues.length > 0 && window._lastWatchdogIssueSig !== issueSig) {
+        window._lastWatchdogIssueSig = issueSig;
+        toast(`⚠️ Watchdog: ${issues[0].msg}`);
+        if (typeof sendNotify === 'function') {
+          sendNotify('NairaFlow Watchdog Alert', `${issues[0].msg} — Fix: ${issues[0].fix}`);
+        }
+        if (typeof sendNtfyPush === 'function' && state.ntfyTopic) {
+          sendNtfyPush('NairaFlow Watchdog Alert', 'A balance or calculation check needs attention. Open NairaFlow to view the fix.');
+        }
+      } else if (issues.length === 0) {
+        window._lastWatchdogIssueSig = '';
       }
 
       window._lastWatchdog = {
@@ -1808,14 +1840,19 @@
       const tStr = new Date(w.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const recentLogs = (state.watchdogLog || []).slice(0, 5);
       el.innerHTML = `
-        <details style="background:${w.ok ? 'var(--surface-2)' : '#fffbeb'}; border:1px solid ${w.ok ? 'var(--border)' : '#fcd34d'}; border-radius:10px; padding:8px 12px; font-size:0.78rem;">
+        <details ${w.ok ? '' : 'open'} style="background:${w.ok ? 'var(--surface-2)' : '#fffbeb'}; border:1px solid ${w.ok ? 'var(--border)' : '#fcd34d'}; border-radius:10px; padding:8px 12px; font-size:0.78rem;">
           <summary style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; font-weight:600; color:${w.ok ? 'var(--muted)' : '#92400e'};">
-            <span>${w.ok ? '🛡️ Auto-Watchdog: All tallies verified' : `⚠️ Watchdog: ${w.issues.length} issue(s) detected`}</span>
+            <span>${w.ok ? '🛡️ Auto-Watchdog: All tallies verified' : `⚠️ Watchdog: ${w.issues.length} issue(s) need attention`}</span>
             <span style="font-weight:400;">Checked ${tStr}</span>
           </summary>
           <div style="margin-top:8px; color:var(--text); line-height:1.45;">
             <div>Runs automatically after every update and every 45s.</div>
-            ${w.issues.length ? `<div style="margin-top:4px; color:var(--danger);">${w.issues.map(i => `• ${i}`).join('<br>')}</div>` : '<div style="margin-top:4px; color:var(--accent);">✓ Balances, split %, ledger, goals &amp; daily math all tally.</div>'}
+            ${w.issues.length ? `<div style="margin-top:6px;">${w.issues.map(i => `
+              <div style="padding:6px 8px; margin-bottom:6px; background:#fff; border:1px solid #fde68a; border-radius:8px;">
+                <div style="color:var(--danger); font-weight:700;">• ${i.msg}</div>
+                <div style="color:var(--text); margin-top:2px;"><strong>How to fix:</strong> ${i.fix}</div>
+                ${i.actionLabel ? `<button class="small primary" style="margin-top:6px;" onclick="${i.actionFn}">${i.actionLabel}</button>` : ''}
+              </div>`).join('')}</div>` : '<div style="margin-top:4px; color:var(--accent);">✓ Balances, split %, ledger, goals &amp; daily math all tally.</div>'}
             ${recentLogs.length ? `<div style="margin-top:6px; color:var(--muted);"><strong>Recent auto-repairs:</strong><br>${recentLogs.map(l => `• ${new Date(l.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} — ${l.msg}`).join('<br>')}</div>` : ''}
           </div>
         </details>`;
