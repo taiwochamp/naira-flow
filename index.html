@@ -536,7 +536,15 @@
             <input type="file" id="catchupFiles" accept="image/*,.csv,text/csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple style="display:none" onchange="processStatementCatchup(event)" />
           </div>
         </div>
-        <div id="catchupStatusBox" class="muted"></div>
+        <div id="catchupStatusBox" class="muted" style="margin-bottom:8px;"></div>
+        <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
+          <div style="font-size:0.8rem; font-weight:700; color:var(--accent); margin-bottom:4px;">📋 Or Paste Pre-Built Catch-Up JSON</div>
+          <textarea id="catchupJsonInput" rows="3" placeholder='Paste JSON batch here...' style="font-size:0.78rem;"></textarea>
+          <div class="row" style="margin-top:6px;">
+            <button class="small" onclick="importCatchupJson(false)">Queue for Review</button>
+            <button class="small primary" onclick="importCatchupJson(true)">✓ Auto-Log All Now</button>
+          </div>
+        </div>
       </div>
       <div id="gmailMissingHint"></div>
       <div id="pendingCreditsBox"></div>
