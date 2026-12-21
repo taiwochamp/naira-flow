@@ -540,6 +540,10 @@
         <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
           <div style="font-size:0.8rem; font-weight:700; color:var(--accent); margin-bottom:4px;">📋 Or Paste Pre-Built Catch-Up JSON</div>
           <textarea id="catchupJsonInput" rows="3" placeholder='Paste JSON batch here...' style="font-size:0.78rem;"></textarea>
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; margin-top:6px; cursor:pointer;">
+            <input type="checkbox" id="catchupHistoryOnly" style="width:auto;" checked />
+            <span>History only (log to Activity without changing my current balances)</span>
+          </label>
           <div class="row" style="margin-top:6px;">
             <button class="small" onclick="importCatchupJson(false)">Queue for Review</button>
             <button class="small primary" onclick="importCatchupJson(true)">✓ Auto-Log All Now</button>
@@ -3685,6 +3689,15 @@
       haptic(18);
       const c = state.pendingCredits[idx];
       if (!c) return;
+      const nowMs = Date.now();
+      const recentDup = (state.transactions || []).find(t =>
+        t.amount > 0 && !t.discardedAlert &&
+        Math.abs(t.amount - c.amount) <= Math.max(100, c.amount * 0.05) &&
+        (nowMs - new Date(t.date).getTime()) <= 7 * 86400000
+      );
+      if (recentDup && !confirm(`You already logged a similar credit (${fmt(recentDup.amount)} — "${recentDup.source}"). ${mode === 'split' ? 'Split' : 'Add'} this one too?`)) {
+        return;
+      }
       const wasSurvival = state.survivalMode;
       const allocations = applyIncomeToBuckets(c.amount, mode);
       state.transactions.unshift({
