@@ -47,6 +47,14 @@ jobs:
             cp icon-512.png "$dir/ic_launcher_foreground.png"
           done
 
+      - name: Restore Consistent Signing Key
+        if: ${{ secrets.NF_DEBUG_KEYSTORE_B64 != '' }}
+        env:
+          KEYSTORE_B64: ${{ secrets.NF_DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+
       - name: Build Debug APK
         run: |
           cd android

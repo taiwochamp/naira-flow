@@ -3,6 +3,8 @@
   "appName": "NairaFlow",
   "webDir": "www",
   "server": {
+    "url": "https://taiwochamp.github.io/naira-flow/",
+    "cleartext": false,
     "androidScheme": "https"
   }
 }
