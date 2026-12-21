@@ -3301,6 +3301,130 @@
       if (hasPin) lockAppNow();
     }
 
+    function toggleCatchupPanel() {
+      haptic(10);
+      const p = document.getElementById('statementCatchupPanel');
+      if (!p) return;
+      p.style.display = p.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function isAlreadyLoggedOrQueued(type, amount, dateStr) {
+      const targetAmt = Math.round(Number(amount) || 0);
+      const targetMs = dateStr ? new Date(dateStr).getTime() : NaN;
+      const withinWindow = (dStr) => {
+        if (isNaN(targetMs) || !dStr) return true;
+        const ms = new Date(dStr).getTime();
+        return isNaN(ms) || Math.abs(ms - targetMs) <= 2 * 86400000;
+      };
+      const inTx = (state.transactions || []).some(t => {
+        if (t.discardedAlert) return false;
+        const tType = t.amount >= 0 ? 'credit' : 'debit';
+        return tType === type && Math.round(Math.abs(t.amount)) === targetAmt && withinWindow(t.date);
+      });
+      if (inTx) return true;
+      const queue = type === 'credit' ? (state.pendingCredits || []) : (state.pendingDebits || []);
+      return queue.some(q => Math.round(Number(q.amount) || 0) === targetAmt && withinWindow(q.date));
+    }
+
+    async function processStatementCatchup(event) {
+      const files = Array.from(event.target.files || []);
+      event.target.value = '';
+      if (!files.length) return;
+      const statusBox = document.getElementById('catchupStatusBox');
+      const stopDateVal = document.getElementById('catchupStopDate')?.value || '';
+      const stopMs = stopDateVal ? new Date(stopDateVal + 'T00:00:00').getTime() : null;
+
+      const extracted = [];
+      const csvFiles = files.filter(f => f.name.toLowerCase().endsWith('.csv') || f.type === 'text/csv');
+      const imgFiles = files.filter(f => f.type.startsWith('image/'));
+
+      if (imgFiles.length && !state.geminiKey) {
+        toast('Add your Gemini API Key in ⚙️ Settings to scan statement screenshots');
+        return;
+      }
+
+      if (statusBox) statusBox.textContent = `⏳ Scanning ${files.length} file(s)...`;
+
+      // Parse CSV files locally
+      for (const f of csvFiles) {
+        try {
+          const txt = await f.text();
+          txt.split(/\r?\n/).slice(1).forEach(line => {
+            const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+            if (cols.length < 2) return;
+            const rawAmt = cols.find(c => /^-?\d+(?:\.\d+)?$/.test(c.replace(/[₦,\s]/g, '')));
+            if (!rawAmt) return;
+            const num = parseFloat(rawAmt.replace(/[₦,\s]/g, ''));
+            if (!num) return;
+            const dateGuess = cols.find(c => /\d{4}-\d{2}-\d{2}/.test(c)) || new Date().toISOString().slice(0, 10);
+            extracted.push({
+              date: dateGuess,
+              type: num < 0 || /debit/i.test(line) ? 'debit' : 'credit',
+              amount: Math.abs(num),
+              note: cols.slice(0, 3).join(' · ').slice(0, 80)
+            });
+          });
+        } catch {}
+      }
+
+      // Parse Images with Gemini
+      for (let i = 0; i < imgFiles.length; i++) {
+        const f = imgFiles[i];
+        if (statusBox) statusBox.textContent = `⏳ Scanning screenshot ${i + 1} of ${imgFiles.length} with Gemini...`;
+        try {
+          const base64 = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result).split(',')[1]);
+            r.onerror = reject;
+            r.readAsDataURL(f);
+          });
+          const prompt = `Extract ALL bank transactions visible in this screenshot. Ignore tiny bank bonuses/interest under ₦10 unless needed. Return ONLY a raw JSON array (no markdown fences) of objects: [{"date":"YYYY-MM-DD","type":"debit"|"credit","amount":5000,"note":"short description"}]. Use year ${new Date().getFullYear()} if year is omitted.`;
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: f.type || 'image/jpeg', data: base64 } }] }],
+              generationConfig: { maxOutputTokens: 2048 }
+            })
+          });
+          const data = await res.json();
+          const rawText = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+          const arrMatch = rawText.match(/\[[\s\S]*\]/);
+          if (arrMatch) {
+            const list = JSON.parse(arrMatch[0]);
+            if (Array.isArray(list)) extracted.push(...list);
+          }
+        } catch {}
+      }
+
+      let addedC = 0, addedD = 0, skippedDup = 0, skippedOld = 0;
+      state.pendingCredits = state.pendingCredits || [];
+      state.pendingDebits = state.pendingDebits || [];
+
+      extracted.forEach((item, idx) => {
+        const amt = Math.round((Number(item.amount) || 0) * 100) / 100;
+        const type = item.type === 'credit' ? 'credit' : 'debit';
+        if (amt <= 0) return;
+        const dIso = item.date && !isNaN(new Date(item.date).getTime()) ? new Date(item.date).toISOString() : new Date().toISOString();
+        if (stopMs && new Date(dIso).getTime() < stopMs) { skippedOld++; return; }
+        if (isAlreadyLoggedOrQueued(type, amt, dIso)) { skippedDup++; return; }
+        const entry = {
+          id: `stmt_${Date.now()}_${idx}_${Math.round(amt)}`,
+          type,
+          amount: amt,
+          date: dIso,
+          snippet: String(item.note || 'Statement Import').slice(0, 90)
+        };
+        if (type === 'credit') { state.pendingCredits.push(entry); addedC++; }
+        else { state.pendingDebits.push(entry); addedD++; }
+      });
+
+      save();
+      const summary = `✅ Found ${extracted.length} item(s): added ${addedC} credit(s) & ${addedD} debit(s) to review (skipped ${skippedDup} already logged, ${skippedOld} older than stop date).`;
+      if (statusBox) statusBox.textContent = summary;
+      toast(`📥 Added ${addedC + addedD} missing item(s) to review`);
+    }
+
     // Gmail Sync with Self-Transfer Guard & Auto-Sync on Open
     function saveGmailUrl() {
       state.gmailUrl = document.getElementById('gmailUrlInput').value.trim();
