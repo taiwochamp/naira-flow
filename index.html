@@ -1201,15 +1201,21 @@
           });
           s.buckets = migrated;
         } else {
-          // Remove legacy buckets if they somehow lingered, keep core 6 + any custom categories
+          const legacyBonus = {
+            loan: Number(existingMap['savings']?.balance) || 0,
+            bills: Number(existingMap['food']?.balance) || 0,
+            enjoyment: Number(existingMap['family']?.balance) || 0
+          };
           s.buckets = (s.buckets || [])
             .filter(b => !legacyOnlyIds.has(b.id))
             .map(b => {
               const meta = DEFAULT_BUCKETS.find(db => db.id === b.id) || {};
               const subs = Array.isArray(b.subs) && b.subs.length ? b.subs : (meta.subs ? [...meta.subs] : ['General']);
+              const extra = legacyBonus[b.id] || 0;
               return {
                 ...meta,
                 ...b,
+                balance: Math.round(((Number(b.balance) || 0) + extra) * 100) / 100,
                 locked: meta.locked ?? !!b.locked,
                 nonNegotiable: meta.nonNegotiable ?? !!b.nonNegotiable,
                 bank: meta.bank || b.bank || '',
@@ -1218,6 +1224,23 @@
               };
             });
         }
+        const legacyRemap = { food: 'bills', savings: 'loan', family: 'enjoyment' };
+        const remapMap = (m) => {
+          if (!m || typeof m !== 'object') return m;
+          const out = {};
+          Object.entries(m).forEach(([k, v]) => {
+            const nk = legacyRemap[k] || k;
+            out[nk] = (out[nk] || 0) + (Number(v) || 0);
+          });
+          return out;
+        };
+        s.transactions = (s.transactions || []).map(t => ({
+          ...t,
+          bucketId: legacyRemap[t.bucketId] || t.bucketId,
+          deductedMap: remapMap(t.deductedMap),
+          allocations: remapMap(t.allocations),
+          adjustMap: remapMap(t.adjustMap)
+        }));
 
         s.transactions.forEach((t, idx) => {
           if (!t.id) t.id = 'tx_' + idx + '_' + Date.now();
@@ -1421,6 +1444,7 @@
       `).join('');
       updateSettingsSplitTotal();
       renderJobInputs();
+      window._draftRecurringBills = structuredClone(state.recurringBills || []);
       renderRecurringBillInputs();
       const pinSet = !!localStorage.getItem('nairaflow_pin');
       const pinTxt = document.getElementById('pinStatusText');
@@ -1435,6 +1459,7 @@
     }
 
     function closeSettingsModal() {
+      window._draftRecurringBills = null;
       document.getElementById('settingsModal').style.display = 'none';
     }
 
@@ -1444,15 +1469,14 @@
       const splitVals = state.buckets.map((_, i) => parseFloat(document.getElementById(`bpct_${i}`)?.value));
       if (splitVals.every(v => !isNaN(v))) {
         const sum = splitVals.reduce((a, b) => a + b, 0);
-        if (Math.round(sum) !== 100) {
+        if (Math.abs(sum - 100) > 0.001) {
           switchSettingsTab('rules');
-          toast(`Category Split % must total 100% (currently ${sum}%)`);
+          toast(`Category Split % must total exactly 100% (currently ${sum.toFixed(1)}%)`);
           return;
         }
         state.buckets.forEach((b, i) => b.pct = splitVals[i]);
       }
 
-      localStorage.setItem('nairaflow_pre_restore', localStorage.getItem('nairaflow_v1') || '');
       state.survivalMode = document.getElementById('setSurvivalMode').value === 'on';
       state.survivalDays = Math.max(1, parseInt(document.getElementById('setSurvivalDays').value) || 21);
       state.survivalTargetDate = document.getElementById('setSurvivalDate').value || '';
@@ -1473,14 +1497,9 @@
         expected: parseFloat(document.getElementById(`jexp_${i}`)?.value) || j.expected
       }));
 
-      if (Array.isArray(state.recurringBills)) {
-        state.recurringBills = state.recurringBills.map((rb, i) => ({
-          ...rb,
-          name: document.getElementById(`rbname_${i}`)?.value.trim() || rb.name,
-          amount: Math.max(0, parseFloat(document.getElementById(`rbamt_${i}`)?.value) || rb.amount),
-          day: Math.min(31, Math.max(1, parseInt(document.getElementById(`rbday_${i}`)?.value) || rb.day)),
-          bucketId: document.getElementById(`rbbkt_${i}`)?.value || rb.bucketId || 'bills'
-        }));
+      if (Array.isArray(window._draftRecurringBills)) {
+        syncDraftBillsFromDom();
+        state.recurringBills = structuredClone(window._draftRecurringBills);
       }
 
       const prevGmail = state.gmailUrl || '';
@@ -1515,13 +1534,21 @@
         : state.buckets.filter(b => !b.locked && !b.nonNegotiable).reduce((s, b) => s + b.balance, 0);
       const spentToday = state.transactions
         .filter(t => {
-          if (t.amount >= 0) return false;
-          const bMeta = state.buckets.find(x => x.id === t.bucketId);
-          if (bMeta && bMeta.nonNegotiable) return false;
+          if (t.amount >= 0 || t.isAdjustment || t.discardedAlert) return false;
           const d = new Date(t.date);
           return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
         })
-        .reduce((s, t) => s + Math.max(0, Math.abs(t.amount) - (Number(t.outsideAmount) || 0)), 0);
+        .reduce((s, t) => {
+          if (t.deductedMap && typeof t.deductedMap === 'object') {
+            return s + Object.entries(t.deductedMap).reduce((ps, [bid, val]) => {
+              const bm = state.buckets.find(x => x.id === bid);
+              return (bm && !bm.locked && !bm.nonNegotiable) ? ps + (Number(val) || 0) : ps;
+            }, 0);
+          }
+          const bMeta = state.buckets.find(x => x.id === t.bucketId);
+          if (bMeta && (bMeta.locked || bMeta.nonNegotiable)) return s;
+          return s + Math.max(0, Math.abs(t.amount) - (Number(t.outsideAmount) || 0));
+        }, 0);
       const startOfDaySafe = safeTotal + spentToday;
       const todayAllowance = startOfDaySafe / sDays;
       const leftToday = todayAllowance - spentToday;
@@ -1554,15 +1581,12 @@
     function openQuickCash() {
       haptic(12);
       const p = document.getElementById('quickCashPanel');
-      const open = p.style.display === 'block';
-      p.style.display = open ? 'none' : 'block';
-      if (!open) {
-        const safeNow = state.buckets.filter(b => !b.locked && !b.nonNegotiable).reduce((s, b) => s + b.balance, 0);
-        const inp = document.getElementById('quickCashInput');
-        inp.value = safeNow > 0 ? Math.round(safeNow) : '';
-        previewQuickSurvivalCash();
-        setTimeout(() => inp.focus(), 50);
-      }
+      p.style.display = 'block';
+      const safeNow = state.buckets.filter(b => !b.locked && !b.nonNegotiable).reduce((s, b) => s + b.balance, 0);
+      const inp = document.getElementById('quickCashInput');
+      inp.value = safeNow > 0 ? Number(safeNow.toFixed(2)) : '';
+      previewQuickSurvivalCash();
+      setTimeout(() => inp.focus(), 50);
     }
 
     function applyQuickSurvivalCash() {
@@ -1574,12 +1598,16 @@
       }
       window._preQuickCashSnapshot = {
         balances: state.buckets.map(b => ({ id: b.id, balance: b.balance })),
-        survivalMode: state.survivalMode
+        survivalMode: state.survivalMode,
+        txCount: state.transactions.length
       };
-      // Keep locked savings AND non-negotiable Work Transport intact; set discretionary spendable cash to val
-      state.buckets.forEach(b => {
-        if (!b.locked && !b.nonNegotiable) b.balance = (b.id === 'bills') ? val : 0;
-      });
+      const currentSafe = state.buckets.filter(b => !b.locked && !b.nonNegotiable).reduce((s, b) => s + b.balance, 0);
+      // Preserve individual spendable pots when total already matches
+      if (Math.abs(val - currentSafe) >= 0.01) {
+        state.buckets.forEach(b => {
+          if (!b.locked && !b.nonNegotiable) b.balance = (b.id === 'bills') ? val : 0;
+        });
+      }
       state.survivalMode = true;
       state.hasSetInitialCash = true;
       document.getElementById('quickCashPanel').style.display = 'none';
@@ -1591,6 +1619,12 @@
     function undoQuickCash() {
       const snap = window._preQuickCashSnapshot;
       if (!snap) return;
+      if (state.transactions.length !== snap.txCount) {
+        window._preQuickCashSnapshot = null;
+        save();
+        toast('Balance undo expired after newer transactions');
+        return;
+      }
       snap.balances.forEach(item => {
         const b = state.buckets.find(x => x.id === item.id);
         if (b) b.balance = item.balance;
@@ -1681,6 +1715,7 @@
     function jumpToSpend(bucketId) {
       haptic(12);
       switchTab('log');
+      switchLogMode('spend');
       const sel = document.getElementById('spendBucket');
       if (sel) {
         sel.value = bucketId;
@@ -1960,6 +1995,9 @@
       runIntegrityWatchdog(true);
       state.lastLocalEdit = new Date().toISOString();
       try {
+        const prevRaw = localStorage.getItem('nairaflow_v1');
+        const prevRev = prevRaw ? (Number(JSON.parse(prevRaw)?._rev) || 0) : 0;
+        state._rev = Math.max(Number(state._rev) || 0, prevRev) + 1;
         localStorage.setItem('nairaflow_v1', JSON.stringify(state));
       } catch (err) {
         logAppError('Storage save: ' + (err?.message || err));
@@ -2194,15 +2232,22 @@
       });
       const monthIncomeTotal = monthCredits.reduce((s, t) => s + t.amount, 0);
 
-      // Next payday
+      // Next payday (real calendar days across month/year boundaries)
       const today = now.getDate();
-      const sortedJobs = [...state.jobs].sort((a, b) => {
-        const da = a.day >= today ? a.day - today : 30 + a.day - today;
-        const db = b.day >= today ? b.day - today : 30 + b.day - today;
-        return da - db;
-      });
+      const daysUntilPayday = (dayNum) => {
+        const y = now.getFullYear(), m = now.getMonth();
+        const todayStart = new Date(y, m, today);
+        const lastThisMonth = new Date(y, m + 1, 0).getDate();
+        let target = new Date(y, m, Math.min(dayNum, lastThisMonth));
+        if (target < todayStart) {
+          const lastNextMonth = new Date(y, m + 2, 0).getDate();
+          target = new Date(y, m + 1, Math.min(dayNum, lastNextMonth));
+        }
+        return Math.round((target - todayStart) / 86400000);
+      };
+      const sortedJobs = [...state.jobs].sort((a, b) => daysUntilPayday(a.day) - daysUntilPayday(b.day));
       const nj = sortedJobs[0];
-      const daysLeft = nj ? (nj.day >= today ? nj.day - today : 30 + nj.day - today) : null;
+      const daysLeft = nj ? daysUntilPayday(nj.day) : null;
 
       // Dynamic Hero Card: Left Today (Survival ON) vs Safe to Spend (Survival OFF)
       const heroCard = document.getElementById('heroPrimaryCard');
@@ -2745,7 +2790,7 @@
         document.getElementById('balanceInputs').innerHTML = state.buckets.map((b, i) => `
           <div>
             <div class="stat-label" style="margin-bottom:4px;">${b.name} (₦)</div>
-            <input type="number" id="bbal_${i}" value="${Math.round(b.balance)}" min="0" />
+            <input type="number" step="any" id="bbal_${i}" value="${Number((Number(b.balance) || 0).toFixed(2))}" min="0" />
           </div>
         `).join('');
       }
@@ -2754,7 +2799,7 @@
     function saveExactBalances() {
       state.buckets.forEach((b, i) => {
         const v = parseFloat(document.getElementById(`bbal_${i}`).value);
-        if (!isNaN(v) && v >= 0) b.balance = v;
+        if (!isNaN(v) && v >= 0) b.balance = Math.round(v * 100) / 100;
       });
       document.getElementById('adjustBalancesPanel').style.display = 'none';
       save();
@@ -2780,7 +2825,10 @@
     }
 
     function parseAlertAmount(text) {
-      const m = text.match(/(?:NGN|₦|N)\s*([\d,]+(?:\.\d{1,2})?)/i) || text.match(/([\d,]{4,}(?:\.\d{1,2})?)/);
+      const cleaned = String(text || '').replace(/(?:available\s*balance|avail\.?\s*bal|account\s*balance|current\s*balance|ledger\s*balance|bal(?:ance)?\s*:)\s*(?:is|:)?\s*(?:NGN|₦|N(?=\s*[\d,]))?\s*[\d,]+(?:\.\d{1,2})?\s*(?:NGN|₦)?/gi, ' ');
+      const specific = cleaned.match(/(?:amount|tran\s*amt|credited\s+with|debited\s+with|transfer\s+of)\s*:?\s*(?:NGN|₦|N(?=\s*[\d,]))\s*([\d,]+(?:\.\d{1,2})?)/i);
+      if (specific) return parseFloat(specific[1].replace(/,/g, '')) || 0;
+      const m = cleaned.match(/(?:NGN|₦|N(?=\s*[\d,]))\s*([\d,]+(?:\.\d{1,2})?)/i) || cleaned.match(/([\d,]{4,}(?:\.\d{1,2})?)/);
       if (!m) return 0;
       return parseFloat(m[1].replace(/,/g, '')) || 0;
     }
@@ -2810,10 +2858,22 @@
     function applyIncomeToBuckets(amount, mode) {
       const allocations = {};
       if (!mode || mode === 'split') {
+        const totalKobo = Math.round(amount * 100);
+        let usedKobo = 0;
+        const activeBuckets = state.buckets.filter(b => (Number(b.pct) || 0) > 0);
+        const remTarget = state.buckets.find(b => b.id === 'bills' && (Number(b.pct) || 0) > 0) || activeBuckets[activeBuckets.length - 1] || state.buckets[0];
         state.buckets.forEach(b => {
-          const add = (amount * b.pct) / 100;
-          b.balance += add;
+          const kobo = Math.floor((totalKobo * (Number(b.pct) || 0)) / 100);
+          usedKobo += kobo;
+          allocations[b.id] = kobo;
+        });
+        if (remTarget && usedKobo !== totalKobo) {
+          allocations[remTarget.id] = (allocations[remTarget.id] || 0) + (totalKobo - usedKobo);
+        }
+        state.buckets.forEach(b => {
+          const add = (allocations[b.id] || 0) / 100;
           allocations[b.id] = add;
+          b.balance = Math.round((b.balance + add) * 100) / 100;
         });
         const thresh = Number(state.creditThreshold) || 80000;
         if (amount >= thresh && state.survivalMode) {
@@ -2822,7 +2882,7 @@
       } else {
         const target = state.buckets.find(b => b.id === mode) || state.buckets.find(b => b.id === 'bills');
         if (target) {
-          target.balance += amount;
+          target.balance = Math.round((target.balance + amount) * 100) / 100;
           allocations[target.id] = amount;
         }
       }
@@ -2872,19 +2932,27 @@
     }
 
     function executeExpenseCommit(opts) {
-      const { bucketId, sub, note, amount, date, pendingDebitIdx, fromAi, clearManualForm, deductedMap, outsideAmount } = opts;
+      const { bucketId, sub, note, amount, date, pendingDebitIdx, fromAi, clearManualForm, deductedMap, outsideAmount, recurringBillId, recurringBillMonth } = opts;
       const b = state.buckets.find(x => x.id === bucketId);
       Object.entries(deductedMap || {}).forEach(([bid, val]) => {
         const target = state.buckets.find(x => x.id === bid);
-        if (target && val > 0) target.balance = Math.max(0, target.balance - val);
+        if (target && val > 0) target.balance = Math.max(0, Math.round((target.balance - val) * 100) / 100);
       });
       const covered = Object.values(deductedMap || {}).reduce((s, v) => s + v, 0);
       const outAmt = Math.max(0, Number(outsideAmount) || 0);
 
       let loanReduced = 0;
-      if (bucketId === 'loan' && state.loanGoal) {
+      if (bucketId === 'loan' && state.loanGoal && !/emergency|buffer/i.test(sub || '')) {
         loanReduced = Math.min(state.loanGoal.remaining, amount);
         state.loanGoal.remaining = Math.max(0, state.loanGoal.remaining - loanReduced);
+      }
+
+      if (recurringBillId && Array.isArray(state.recurringBills)) {
+        const rb = state.recurringBills.find(r => r.id === recurringBillId);
+        if (rb) {
+          const now = new Date();
+          rb.lastPaidMonth = recurringBillMonth || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
       }
 
       const baseLabel = `${b ? b.name : 'Spend'}${sub ? ' › ' + sub : ''}${note ? ': ' + note : ''}`;
@@ -2900,9 +2968,11 @@
         deductedMap: { ...(deductedMap || {}) },
         outsideAmount: outAmt,
         loanReduced,
+        recurringBillId: recurringBillId || '',
         amount: -amount,
         date: date || new Date().toISOString()
       });
+      window._preQuickCashSnapshot = null;
 
       if (pendingDebitIdx !== undefined && pendingDebitIdx >= 0 && pendingDebitIdx < state.pendingDebits.length) {
         state.pendingDebits.splice(pendingDebitIdx, 1);
@@ -3016,6 +3086,10 @@
     function logIncome(overrideAmt, overrideSource, overrideMode) {
       haptic(18);
       const alertText = document.getElementById('alertInput').value.trim();
+      if (!overrideAmt && alertText && /\b(debit|debited|dr|withdrawal|withdrawn|sent|paid|outflow|purchase)\b/i.test(alertText) && !/\b(credit|credited|received|deposit|inflow)\b/i.test(alertText)) {
+        toast('⚠️ That looks like a Debit alert — switch to Spend to log it!');
+        return;
+      }
       const manualAmt = parseFloat(document.getElementById('manualAmount').value) || 0;
       const amount = overrideAmt || manualAmt || parseAlertAmount(alertText);
       const source = overrideSource || document.getElementById('jobSelect').value;
@@ -3071,7 +3145,7 @@
       attemptExpense({ bucketId, sub, note, amount: amt, date: new Date().toISOString(), clearManualForm: true });
     }
 
-    // 1-Tap Undo / Delete any accidental Credit or Debit (with confirmation guard)
+    // 1-Tap Undo / Delete any accidental Credit or Debit (with confirmation & overdraw guard)
     function deleteTx(txId) {
       haptic(18);
       const idx = state.transactions.findIndex(t => t.id === txId);
@@ -3079,29 +3153,54 @@
       const tx = state.transactions[idx];
       const amtLabel = tx.amount === 0 ? '₦0' : (tx.amount > 0 ? `+${fmt(tx.amount)}` : `−${fmt(Math.abs(tx.amount))}`);
       if (!confirm(`Reverse & delete "${tx.source}" (${amtLabel})? This will restore the affected pot balance.`)) return;
-      if (tx.amount > 0 && tx.allocations) {
+
+      if (tx.isAdjustment && tx.adjustMap) {
+        for (const [bid, delta] of Object.entries(tx.adjustMap)) {
+          const b = state.buckets.find(x => x.id === bid);
+          if (b && delta > 0 && b.balance + 0.001 < delta) {
+            toast('Cannot undo upward reconciliation — part of it was already spent');
+            return;
+          }
+        }
+        Object.entries(tx.adjustMap).forEach(([bid, delta]) => {
+          const b = state.buckets.find(x => x.id === bid);
+          if (b) b.balance = Math.max(0, Math.round((b.balance - delta) * 100) / 100);
+        });
+      } else if (tx.amount > 0 && tx.allocations) {
+        for (const [bid, val] of Object.entries(tx.allocations)) {
+          const b = state.buckets.find(x => x.id === bid);
+          if (b && b.balance + 0.001 < val) {
+            toast(`Cannot reverse income — ₦${Math.round(val - b.balance)} from ${b.name} was already spent. Undo the spend first.`);
+            return;
+          }
+        }
         Object.entries(tx.allocations).forEach(([bid, val]) => {
           const b = state.buckets.find(x => x.id === bid);
-          if (b) b.balance = Math.max(0, b.balance - val);
+          if (b) b.balance = Math.max(0, Math.round((b.balance - val) * 100) / 100);
         });
       } else if (tx.amount < 0) {
         if (tx.deductedMap) {
           Object.entries(tx.deductedMap).forEach(([bid, val]) => {
             const b = state.buckets.find(x => x.id === bid);
-            if (b) b.balance += val;
+            if (b) b.balance = Math.round((b.balance + val) * 100) / 100;
           });
         } else if (tx.bucketId) {
           const b = state.buckets.find(x => x.id === tx.bucketId);
           if (b) {
             const inApp = tx.deducted !== undefined ? tx.deducted : Math.max(0, Math.abs(tx.amount) - (Number(tx.outsideAmount) || 0));
-            b.balance += inApp;
+            b.balance = Math.round((b.balance + inApp) * 100) / 100;
           }
         }
         if (tx.loanReduced && state.loanGoal) {
-          state.loanGoal.remaining += tx.loanReduced;
+          state.loanGoal.remaining = Math.round((state.loanGoal.remaining + tx.loanReduced) * 100) / 100;
+        }
+        if (tx.recurringBillId && Array.isArray(state.recurringBills)) {
+          const rb = state.recurringBills.find(r => r.id === tx.recurringBillId);
+          if (rb) rb.lastPaidMonth = '';
         }
       }
       state.transactions.splice(idx, 1);
+      window._preQuickCashSnapshot = null;
       save();
       toast('Undone & exact bucket balance restored!');
     }
@@ -3118,7 +3217,7 @@
 
     function getReconcileAppTotal(scope) {
       if (scope === 'all') return state.buckets.reduce((s, b) => s + (Number(b.balance) || 0), 0);
-      return state.buckets.filter(b => b.type === 'spendable').reduce((s, b) => s + (Number(b.balance) || 0), 0);
+      return state.buckets.filter(b => !b.locked && !b.nonNegotiable).reduce((s, b) => s + (Number(b.balance) || 0), 0);
     }
 
     function previewReconcile() {
@@ -3147,23 +3246,50 @@
       if (isNaN(actual) || actual < 0) { toast('Enter your actual bank balance'); return; }
       const appTotal = getReconcileAppTotal(scope);
       const diff = Math.round((actual - appTotal) * 100) / 100;
-      if (Math.abs(diff) < 1) {
+      if (Math.abs(diff) < 0.01) {
         toggleReconcilePanel();
         toast('✅ Already an exact match!');
         return;
       }
-      const bills = state.buckets.find(b => b.id === 'bills') || state.buckets.find(b => b.type === 'spendable') || state.buckets[0];
-      if (!bills) return;
-      bills.balance = Math.max(0, (Number(bills.balance) || 0) + diff);
+      const eligible = scope === 'all'
+        ? state.buckets
+        : state.buckets.filter(b => !b.locked && !b.nonNegotiable);
+      const ordered = [...eligible].sort((a, b) => (a.id === 'bills' ? -1 : b.id === 'bills' ? 1 : 0));
+      const adjustMap = {};
+      if (diff > 0) {
+        const target = ordered[0];
+        if (!target) return;
+        target.balance = Math.round((target.balance + diff) * 100) / 100;
+        adjustMap[target.id] = diff;
+      } else {
+        let rem = Math.abs(diff);
+        const maxAvail = ordered.reduce((s, b) => s + (Number(b.balance) || 0), 0);
+        if (maxAvail + 0.01 < rem) {
+          toast('Target is lower than available scope balance');
+          return;
+        }
+        ordered.forEach(b => {
+          if (rem <= 0) return;
+          const take = Math.min(b.balance, rem);
+          if (take > 0) {
+            b.balance = Math.round((b.balance - take) * 100) / 100;
+            adjustMap[b.id] = -take;
+            rem = Math.round((rem - take) * 100) / 100;
+          }
+        });
+      }
+      const bills = ordered[0] || state.buckets[0];
       state.transactions.unshift({
         id: 'tx_rec_' + Date.now(),
         source: `🏦 Bank Reconciliation (${scope === 'all' ? 'All Pots' : 'Spendable'}): ${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}`,
         bucketId: bills.id,
         sub: 'Reconciliation',
         isAdjustment: true,
+        adjustMap,
         amount: diff,
         date: new Date().toISOString()
       });
+      window._preQuickCashSnapshot = null;
       document.getElementById('reconcileActualInput').value = '';
       toggleReconcilePanel();
       save();
@@ -3197,15 +3323,26 @@
     }
 
     // 3. Recurring Fixed Bills & Due-Date Reminders
+    function syncDraftBillsFromDom() {
+      if (!Array.isArray(window._draftRecurringBills)) return;
+      window._draftRecurringBills = window._draftRecurringBills.map((rb, i) => ({
+        ...rb,
+        name: document.getElementById(`rbname_${i}`)?.value ?? rb.name,
+        amount: Math.max(0, parseFloat(document.getElementById(`rbamt_${i}`)?.value) || rb.amount || 0),
+        day: Math.min(31, Math.max(1, parseInt(document.getElementById(`rbday_${i}`)?.value) || rb.day || 1)),
+        bucketId: document.getElementById(`rbbkt_${i}`)?.value || rb.bucketId || 'bills'
+      }));
+    }
+
     function renderRecurringBillInputs() {
       const box = document.getElementById('recurringBillInputs');
       if (!box) return;
-      state.recurringBills = Array.isArray(state.recurringBills) ? state.recurringBills : [];
-      if (!state.recurringBills.length) {
+      const list = Array.isArray(window._draftRecurringBills) ? window._draftRecurringBills : (state.recurringBills || []);
+      if (!list.length) {
         box.innerHTML = '<div class="muted">No fixed bills added yet. Tap "+ Add Bill" (e.g. Unlimited Internet ₦25,000).</div>';
         return;
       }
-      box.innerHTML = state.recurringBills.map((rb, i) => `
+      box.innerHTML = list.map((rb, i) => `
         <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:8px; display:grid; gap:6px;">
           <div class="row">
             <input type="text" id="rbname_${i}" value="${rb.name}" placeholder="Bill name (e.g. Unlimited Internet)" style="flex:2;" />
@@ -3220,14 +3357,43 @@
     }
 
     function addRecurringBill() {
-      state.recurringBills = Array.isArray(state.recurringBills) ? state.recurringBills : [];
-      state.recurringBills.push({ id: 'rb_' + Date.now(), name: 'Unlimited Internet', amount: 25000, day: 1, bucketId: 'data', lastPaidMonth: '' });
+      if (!Array.isArray(window._draftRecurringBills)) {
+        window._draftRecurringBills = structuredClone(state.recurringBills || []);
+      } else {
+        syncDraftBillsFromDom();
+      }
+      window._draftRecurringBills.push({ id: 'rb_' + Date.now(), name: 'Unlimited Internet', amount: 25000, day: 1, bucketId: 'data', lastPaidMonth: '' });
       renderRecurringBillInputs();
     }
 
     function removeRecurringBill(idx) {
-      state.recurringBills.splice(idx, 1);
+      if (!Array.isArray(window._draftRecurringBills)) {
+        window._draftRecurringBills = structuredClone(state.recurringBills || []);
+      } else {
+        syncDraftBillsFromDom();
+      }
+      window._draftRecurringBills.splice(idx, 1);
       renderRecurringBillInputs();
+    }
+
+    function getBillDueInfo(rb, now) {
+      const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+      const todayStart = new Date(y, m, d);
+      const makeDue = (yr, mo) => {
+        const lastDay = new Date(yr, mo + 1, 0).getDate();
+        return new Date(yr, mo, Math.min(rb.day || 1, lastDay));
+      };
+      const candidates = [makeDue(y, m - 1), makeDue(y, m), makeDue(y, m + 1)];
+      let best = null;
+      candidates.forEach(dt => {
+        const ym = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+        if (rb.lastPaidMonth === ym) return;
+        const diff = Math.round((dt - todayStart) / 86400000);
+        if (diff <= 5 && diff >= -7) {
+          if (!best || Math.abs(diff) < Math.abs(best.diff)) best = { diff, ym };
+        }
+      });
+      return best;
     }
 
     function renderBillReminders() {
@@ -3236,16 +3402,10 @@
       const bills = Array.isArray(state.recurringBills) ? state.recurringBills : [];
       if (!bills.length) { box.innerHTML = ''; return; }
       const now = new Date();
-      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      const today = now.getDate();
-      const dueSoon = bills.map((rb, idx) => ({ rb, idx })).filter(({ rb }) => {
-        if (rb.lastPaidMonth === ym) return false;
-        const diff = rb.day - today;
-        return diff <= 5 && diff >= -7;
-      });
+      const dueSoon = bills.map((rb, idx) => ({ rb, idx, info: getBillDueInfo(rb, now) })).filter(x => !!x.info);
       if (!dueSoon.length) { box.innerHTML = ''; return; }
-      box.innerHTML = dueSoon.map(({ rb, idx }) => {
-        const diff = rb.day - today;
+      box.innerHTML = dueSoon.map(({ rb, idx, info }) => {
+        const diff = info.diff;
         const dueTxt = diff === 0 ? 'due TODAY' : (diff > 0 ? `due in ${diff} day(s)` : `${Math.abs(diff)} day(s) overdue`);
         return `
           <div class="card" style="padding:10px 14px; margin-bottom:10px; border-color:#fcd34d; background:#fffbeb; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -3253,8 +3413,8 @@
               <strong>📅 ${rb.name} (${fmt(rb.amount)})</strong> is <span style="color:#92400e; font-weight:700;">${dueTxt}</span>
             </div>
             <div style="display:flex; gap:6px;">
-              <button class="small primary" onclick="payRecurringBill(${idx})">✓ Pay Now</button>
-              <button class="small" onclick="dismissRecurringBill(${idx})">Mark Done</button>
+              <button class="small primary" onclick="payRecurringBill(${idx})">Log payment</button>
+              <button class="small" onclick="dismissRecurringBill(${idx})">Already recorded</button>
             </div>
           </div>`;
       }).join('');
@@ -3264,17 +3424,27 @@
       const rb = state.recurringBills?.[idx];
       if (!rb) return;
       const now = new Date();
-      rb.lastPaidMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      attemptExpense({ bucketId: rb.bucketId || 'bills', sub: 'Fixed Bill', note: rb.name, amount: rb.amount, date: now.toISOString() });
+      const info = getBillDueInfo(rb, now);
+      const ym = info ? info.ym : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      attemptExpense({
+        bucketId: rb.bucketId || 'bills',
+        sub: 'Fixed Bill',
+        note: rb.name,
+        amount: rb.amount,
+        date: now.toISOString(),
+        recurringBillId: rb.id,
+        recurringBillMonth: ym
+      });
     }
 
     function dismissRecurringBill(idx) {
       const rb = state.recurringBills?.[idx];
       if (!rb) return;
       const now = new Date();
-      rb.lastPaidMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const info = getBillDueInfo(rb, now);
+      rb.lastPaidMonth = info ? info.ym : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       save();
-      toast(`Marked ${rb.name} done for this month`);
+      toast(`Marked ${rb.name} recorded for this month`);
     }
 
     // 4. 4-Digit App PIN Lock (Stored locally only)
@@ -3666,9 +3836,13 @@
             newD++;
           }
         });
-        state.lastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        if (!data.scanError) {
+          state.lastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
         save();
-        if (largeCreditAmt > 0) {
+        if (data.scanError) {
+          if (!silent) toast(`⚠️ Scan issue (cached): ${data.scanError}`);
+        } else if (largeCreditAmt > 0) {
           const lMsg = `🎉 Large credit +${fmt(largeCreditAmt)} detected (≥ ${fmt(thresh)}) — tap ✓ Split as Income to exit Survival Mode!`;
           toast(lMsg);
           sendNotify('NairaFlow: Large Credit Alert!', lMsg);
@@ -3950,19 +4124,11 @@
       const lockedTotal = state.buckets.filter(b => b.locked).reduce((s, b) => s + b.balance, 0);
       const protectedTotal = state.buckets.filter(b => !b.locked && b.nonNegotiable).reduce((s, b) => s + b.balance, 0);
       const safeTotal = state.buckets.filter(b => !b.locked && !b.nonNegotiable).reduce((s, b) => s + b.balance, 0);
-      const sDays = state.survivalTargetDate
-        ? Math.max(1, Math.ceil((new Date(state.survivalTargetDate + 'T23:59:59') - now) / 86400000))
-        : (state.survivalDays || 21);
+      const metrics = getSurvivalMetrics(safeTotal);
+      const sDays = metrics.sDays;
       const targetDateObj = state.survivalTargetDate
         ? new Date(state.survivalTargetDate + 'T12:00:00')
         : new Date(now.getTime() + sDays * 86400000);
-      const spentToday = state.transactions
-        .filter(t => {
-          if (t.amount >= 0) return false;
-          const bMeta = state.buckets.find(x => x.id === t.bucketId);
-          return !(bMeta && bMeta.nonNegotiable) && new Date(t.date).toDateString() === now.toDateString();
-        })
-        .reduce((s, t) => s + Math.abs(t.amount), 0);
       const today = now.getDate();
       const nextJob = [...state.jobs].sort((a, b) => {
         const da = a.day >= today ? a.day - today : 30 + a.day - today;
@@ -3981,10 +4147,10 @@
           enabled: !!state.survivalMode,
           daysLeft: sDays,
           targetDateEst: targetDateObj.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' }),
-          todayAllowance: Math.round((safeTotal + spentToday) / sDays),
-          spentToday: Math.round(spentToday),
-          leftToday: Math.round(((safeTotal + spentToday) / sDays) - spentToday),
-          futureDailyCap: Math.round(sDays > 1 ? safeTotal / (sDays - 1) : safeTotal)
+          todayAllowance: Math.round(metrics.todayAllowance),
+          spentToday: metrics.spentToday,
+          leftToday: Math.round(metrics.leftToday),
+          futureDailyCap: Math.round(metrics.futureDailyCap)
         },
         totals: {
           safeToSpend: Math.round(safeTotal),
@@ -4326,12 +4492,16 @@
           reply = `🛑 Don't do it right now. ${fmt(askedAmt)} exceeds your entire Safe-to-Spend cash (${fmt(safeTotal)}). Dipping into ALAT/Access locked funds would delay your ₦600k Rent goal.`;
         }
       } else if (lower.includes('stretch') || lower.includes('last') || lower.includes('survive') || lower.includes('uncertain') || lower.includes('until payday') || lower.includes('44')) {
-        const base = safeTotal > 0 ? safeTotal : 44201;
-        reply = `📅 Survival Plan (${fmt(base)} Safe-to-Spend):\n• To last 14 days: spend max ${fmt(base / 14)}/day\n• To last 21 days (if payday delays): spend max ${fmt(base / 21)}/day\n• To last 30 full days: spend max ${fmt(base / 30)}/day\n\nRule: Only keep ~7 days of spending cash (${fmt((base / 21) * 7)}) on OPay at a time and leave the rest untouched in Access/ALAT so OPay impulse transfers don't drain you!`;
+        if (safeTotal <= 0) {
+          reply = `📅 Survival Plan: You currently have ₦0 in Safe-to-Spend cash. Log new income or tap Set Balance on Home to plan your daily cap.`;
+        } else {
+          const base = safeTotal;
+          reply = `📅 Survival Plan (${fmt(base)} Safe-to-Spend):\n• To last 14 days: spend max ${fmt(base / 14)}/day\n• To last 21 days (if payday delays): spend max ${fmt(base / 21)}/day\n• To last 30 full days: spend max ${fmt(base / 30)}/day\n\nRule: Only keep ~7 days of spending cash (${fmt((base / 21) * 7)}) on OPay at a time and leave the rest untouched in your savings bank so impulse transfers don't drain you!`;
+        }
       } else if (lower.includes('rent') || lower.includes('600')) {
         const rentPctSplit = state.buckets.find(b => b.id === 'rent')?.pct || 26;
         const projectedMonthlyRent = (expectedMonthly * rentPctSplit) / 100;
-        reply = `🏠 ₦600k Rent Plan (${rg.monthsLeft} months left):\n• Saved so far: ${fmt(rent)} (${fmt(rentShortfall)} still needed)\n• Required pace: ${fmt(rentMonthlyNeed)}/month\n• At your ${rentPctSplit}% Rent split across ${fmt(expectedMonthly)} total salaries, you'll put away ~${fmt(projectedMonthlyRent)}/month—hitting ${fmt(projectedMonthlyRent * rg.monthsLeft)} in ${rg.monthsLeft} months!\n• Tip: The moment a salary hits Access or ALAT, leave the ${rentPctSplit}% Rent share out of OPay completely.`;
+        reply = `🏠 ${fmt(rg.target)} Rent Plan (${rg.monthsLeft} months left):\n• Saved so far: ${fmt(rent)} (${fmt(rentShortfall)} still needed)\n• Required pace: ${fmt(rentMonthlyNeed)}/month\n• At your ${rentPctSplit}% Rent split across ${fmt(expectedMonthly)} total income, you'll put away ~${fmt(projectedMonthlyRent)}/month—hitting ${fmt(projectedMonthlyRent * rg.monthsLeft)} in ${rg.monthsLeft} months!`;
       } else if (lower.includes('loan') || lower.includes('debt') || lower.includes('150')) {
         const loanPct = state.buckets.find(b => b.id === 'loan')?.pct || 14;
         const moLoan = (expectedMonthly * loanPct) / 100;
@@ -4416,6 +4586,10 @@
     function previewRestore(rawJson, sourceLabel) {
       try {
         const parsed = JSON.parse(rawJson);
+        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.buckets) || parsed.buckets.length === 0) {
+          toast('Invalid backup file: missing categories');
+          return;
+        }
         const bDate = parsed.backupDate
           ? new Date(parsed.backupDate).toLocaleString()
           : (parsed.transactions?.[0]?.date ? new Date(parsed.transactions[0].date).toLocaleString() : 'Unknown date');
@@ -4577,6 +4751,14 @@
     });
     function flushPendingBackups() {
       try {
+        const existingRaw = localStorage.getItem('nairaflow_v1');
+        if (existingRaw) {
+          const existing = JSON.parse(existingRaw);
+          if ((Number(existing?._rev) || 0) > (Number(state?._rev) || 0)) return;
+          const storedTime = existing?.lastLocalEdit ? new Date(existing.lastLocalEdit).getTime() : 0;
+          const localTime = state?.lastLocalEdit ? new Date(state.lastLocalEdit).getTime() : 0;
+          if (storedTime > localTime) return;
+        }
         if (sanitizeStateInvariants(state)) {
           localStorage.setItem('nairaflow_v1', JSON.stringify(state));
           idbSaveBackup(state);
