@@ -35,10 +35,11 @@ jobs:
 
       - name: Set App Icon
         run: |
-          for dir in android/app/src/main/res/mipmap-*; do
-            cp icon-512.png "$dir/ic_launcher.png" || true
-            cp icon-512.png "$dir/ic_launcher_round.png" || true
-            cp icon-512.png "$dir/ic_launcher_foreground.png" || true
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for dir in android/app/src/main/res/mipmap-*dpi; do
+            cp icon-512.png "$dir/ic_launcher.png"
+            cp icon-512.png "$dir/ic_launcher_round.png"
+            cp icon-512.png "$dir/ic_launcher_foreground.png"
           done
 
       - name: Build Debug APK
