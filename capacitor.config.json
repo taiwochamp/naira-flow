@@ -1,0 +1,8 @@
+{
+  "appId": "com.nairaflow.app",
+  "appName": "NairaFlow",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

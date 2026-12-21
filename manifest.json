@@ -1,19 +1,25 @@
 {
-  "name": "NairaFlow — 3-Job Finance & AI Advisor",
+  "name": "NairaFlow — Smart Finance",
   "short_name": "NairaFlow",
-  "description": "3-Job Naira finance tracker, auto-split buckets, and AI advisor.",
-  "start_url": "/naira-flow/",
-  "scope": "/naira-flow/",
+  "description": "Smart Naira finance tracker, pot budgeting, and AI advisor.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b0f14",
-  "theme_color": "#10b981",
+  "background_color": "#f3f6fb",
+  "theme_color": "#047857",
   "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
     {
       "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
