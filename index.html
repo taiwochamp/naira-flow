@@ -3489,6 +3489,87 @@
       toast(`📥 Added ${addedC + addedD} missing item(s) to review`);
     }
 
+    function importCatchupJson(autoLog) {
+      const raw = (document.getElementById('catchupJsonInput')?.value || '').trim();
+      if (!raw) { toast('Paste the JSON batch first'); return; }
+      let list;
+      try {
+        list = JSON.parse(raw);
+        if (!Array.isArray(list)) throw new Error('Expected JSON array');
+      } catch {
+        toast('Invalid JSON format — copy the entire [ ... ] block');
+        return;
+      }
+
+      let added = 0, skipped = 0;
+      state.pendingCredits = state.pendingCredits || [];
+      state.pendingDebits = state.pendingDebits || [];
+
+      list.forEach((item, idx) => {
+        const amt = Math.round((Number(item.amount) || 0) * 100) / 100;
+        const type = item.type === 'credit' ? 'credit' : 'debit';
+        if (amt <= 0) return;
+        const dIso = item.date && !isNaN(new Date(item.date).getTime()) ? new Date(item.date).toISOString() : new Date().toISOString();
+        if (isAlreadyLoggedOrQueued(type, amt, dIso)) { skipped++; return; }
+
+        const bObj = state.buckets.find(b => b.id === item.bucket)
+          || state.buckets.find(b => b.name.toLowerCase().includes(String(item.bucket || '').toLowerCase()))
+          || state.buckets.find(b => b.id === 'bills')
+          || state.buckets[0];
+
+        if (autoLog) {
+          if (type === 'credit') {
+            if (bObj) bObj.balance += amt;
+            state.transactions.unshift({
+              id: `tx_imp_${Date.now()}_${idx}`,
+              source: item.note || 'Imported Credit',
+              bucketId: bObj ? bObj.id : 'bills',
+              sub: item.sub || 'Income',
+              amount: amt,
+              date: dIso
+            });
+          } else {
+            const bid = bObj ? bObj.id : 'bills';
+            const ded = bObj ? Math.min(bObj.balance, amt) : 0;
+            if (bObj && ded > 0) bObj.balance = Math.max(0, bObj.balance - ded);
+            const outAmt = Math.max(0, amt - ded);
+            if (bid === 'loan' && state.loanGoal) {
+              state.loanGoal.remaining = Math.max(0, state.loanGoal.remaining - amt);
+            }
+            state.transactions.unshift({
+              id: `tx_imp_${Date.now()}_${idx}`,
+              source: `${bObj ? bObj.name : 'Spend'}${item.sub ? ' › ' + item.sub : ''}${item.note ? ': ' + item.note : ''}${outAmt > 0 ? ` (${fmt(ded)} pots + ${fmt(outAmt)} outside)` : ''}`,
+              bucketId: bid,
+              sub: item.sub || 'General',
+              deductedMap: ded > 0 ? { [bid]: ded } : {},
+              outsideAmount: outAmt,
+              amount: -amt,
+              date: dIso
+            });
+          }
+        } else {
+          const entry = {
+            id: `imp_${Date.now()}_${idx}_${Math.round(amt)}`,
+            type,
+            amount: amt,
+            date: dIso,
+            snippet: String(item.note || 'Imported').slice(0, 90),
+            suggestedBucket: bObj ? bObj.id : 'bills',
+            suggestedSub: item.sub || 'General'
+          };
+          if (type === 'credit') state.pendingCredits.push(entry);
+          else state.pendingDebits.push(entry);
+        }
+        added++;
+      });
+
+      document.getElementById('catchupJsonInput').value = '';
+      save();
+      const box = document.getElementById('catchupStatusBox');
+      if (box) box.textContent = `✅ ${autoLog ? 'Logged' : 'Queued'} ${added} item(s) (${skipped} duplicate(s) skipped).`;
+      toast(`📥 ${autoLog ? 'Logged' : 'Queued'} ${added} item(s)!`);
+    }
+
     // Gmail Sync with Self-Transfer Guard & Auto-Sync on Open
     function saveGmailUrl() {
       state.gmailUrl = document.getElementById('gmailUrlInput').value.trim();
