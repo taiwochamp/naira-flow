@@ -36,21 +36,7 @@ jobs:
       - name: Inject Native Notification Listener
         run: |
           cp native-android/*.java android/app/src/main/java/com/nairaflow/app/
-          python3 -c '
-          p = "android/app/src/main/AndroidManifest.xml"
-          txt = open(p).read()
-          svc = """        <service android:name=".BankAlertListenerService"
-            android:label="NairaFlow Bank Alert Listener"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-    </application>"""
-          assert "</application>" in txt
-          open(p, "w").write(txt.replace("</application>", svc, 1))
-          '
+          node -e 'const fs=require("fs"),p="android/app/src/main/AndroidManifest.xml",t=fs.readFileSync(p,"utf8"),s="<service android:name=\".BankAlertListenerService\" android:label=\"NairaFlow Bank Alert Listener\" android:permission=\"android.permission.BIND_NOTIFICATION_LISTENER_SERVICE\" android:exported=\"true\"><intent-filter><action android:name=\"android.service.notification.NotificationListenerService\" /></intent-filter></service></application>";if(!t.includes("</application>"))process.exit(1);fs.writeFileSync(p,t.replace("</application>",s));'
 
       - name: Set App Icon
         run: |
