@@ -33,6 +33,25 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Inject Native Notification Listener
+        run: |
+          cp native-android/*.java android/app/src/main/java/com/nairaflow/app/
+          python3 -c '
+          p = "android/app/src/main/AndroidManifest.xml"
+          txt = open(p).read()
+          svc = """        <service android:name=".BankAlertListenerService"
+            android:label="NairaFlow Bank Alert Listener"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>"""
+          assert "</application>" in txt
+          open(p, "w").write(txt.replace("</application>", svc, 1))
+          '
+
       - name: Set App Icon
         run: |
           rm -rf android/app/src/main/res/mipmap-anydpi-v26

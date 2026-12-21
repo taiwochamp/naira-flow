@@ -550,6 +550,7 @@
           </div>
         </div>
       </div>
+      <div id="nativeAlertStatusBox"></div>
       <div id="gmailMissingHint"></div>
       <div id="pendingCreditsBox"></div>
       <div id="pendingDebitsBox"></div>
@@ -3859,6 +3860,93 @@
       }
     }
 
+    function getNativeBankPlugin() {
+      return (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BankAlert)
+        ? window.Capacitor.Plugins.BankAlert
+        : null;
+    }
+
+    async function openNativeAlertSettings() {
+      const p = getNativeBankPlugin();
+      if (!p) return;
+      try { await p.openSettings(); } catch {}
+    }
+
+    async function syncNativeAlerts(silent = true) {
+      const p = getNativeBankPlugin();
+      const box = document.getElementById('nativeAlertStatusBox');
+      if (!p) { if (box) box.innerHTML = ''; return; }
+      try {
+        const status = await p.isEnabled();
+        if (!status || !status.enabled) {
+          if (box) {
+            box.innerHTML = `
+              <div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; padding:10px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div style="font-size:0.8rem;"><strong>🔔 Native Alert Listener Off</strong><br><span class="muted">Allow Notification Access to catch Gmail, OPay, ALAT, Access &amp; SMS alerts automatically.</span></div>
+                <button class="small primary" onclick="openNativeAlertSettings()">Enable Access</button>
+              </div>`;
+          }
+          return;
+        }
+        if (box) {
+          box.innerHTML = `
+            <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:8px 12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:0.8rem; color:#065f46; font-weight:600;">🟢 Native Listener Active (Gmail + Bank Apps + SMS)</span>
+              <button class="small" onclick="syncNativeAlerts(false)">Check Phone Alerts</button>
+            </div>`;
+        }
+        const res = await p.getAlerts();
+        const rawList = Array.isArray(res?.alerts) ? res.alerts : [];
+        if (!rawList.length) {
+          if (!silent) toast('No new phone notifications waiting');
+          return;
+        }
+        state.syncedIds = state.syncedIds || [];
+        state.pendingCredits = state.pendingCredits || [];
+        state.pendingDebits = state.pendingDebits || [];
+        let addedC = 0, addedD = 0;
+
+        rawList.forEach(item => {
+          if (!item || !item.id || state.syncedIds.includes(item.id)) return;
+          const title = String(item.title || '').trim();
+          const text = String(item.text || '').trim();
+          const combined = `${title} ${text}`.trim();
+          const amt = parseAlertAmount(combined);
+          if (!amt || amt <= 0) return;
+
+          const isCredit = /\b(credit|credited|cr|received|inflow|deposit|salary|payroll)\b/i.test(combined)
+            && !/\b(debit|debited|dr|withdrawal|withdrawn|sent|paid|outflow|purchase)\b/i.test(title);
+          const type = isCredit ? 'credit' : 'debit';
+          const tsMs = Number(item.ts) || Date.now();
+          const dateIso = new Date(tsMs).toISOString();
+
+          const q = type === 'credit' ? state.pendingCredits : state.pendingDebits;
+          const nearDup = q.some(x => Math.round(Number(x.amount)) === Math.round(amt) && Math.abs(new Date(x.date).getTime() - tsMs) <= 600000)
+            || (state.transactions || []).some(t => !t.discardedAlert && (t.amount >= 0 ? 'credit' : 'debit') === type && Math.round(Math.abs(t.amount)) === Math.round(amt) && Math.abs(new Date(t.date).getTime() - tsMs) <= 600000);
+          state.syncedIds.push(item.id);
+          if (nearDup) return;
+
+          const entry = {
+            id: item.id,
+            type,
+            amount: amt,
+            date: dateIso,
+            snippet: (title ? `${title}: ${text}` : text).slice(0, 90)
+          };
+          if (type === 'credit') { state.pendingCredits.push(entry); addedC++; }
+          else { state.pendingDebits.push(entry); addedD++; }
+        });
+
+        await p.clearAlerts();
+        if (addedC > 0 || addedD > 0) {
+          save();
+          toast(`📱 Caught ${addedC} credit(s), ${addedD} debit(s) from phone alerts`);
+        } else if (!silent) {
+          toast('All phone alerts already synced');
+        }
+      } catch {}
+    }
+
     function confirmCredit(idx, mode) {
       haptic(18);
       const c = state.pendingCredits[idx];
@@ -4773,6 +4861,7 @@
     if (typeof document !== 'undefined' && document.addEventListener) {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') flushPendingBackups();
+        else if (document.visibilityState === 'visible') syncNativeAlerts(true);
       });
     }
     if (typeof window !== 'undefined' && window.addEventListener) {
@@ -4783,6 +4872,10 @@
     checkPinLockOnStart();
     runIntegrityWatchdog(false);
     setInterval(() => runIntegrityWatchdog(false), 45000);
+    if (getNativeBankPlugin()) {
+      syncNativeAlerts(true);
+      setInterval(() => syncNativeAlerts(true), 15000);
+    }
     idbRecoverIfEmpty();
     checkNewerCloudBackup();
     // Quietly auto-sync Gmail alerts whenever you open the app!
